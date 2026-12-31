@@ -107,10 +107,75 @@ export function generateRound(
   };
 }
 
-export function generateAmericanoSchedule(
+/**
+ * Every team is one male + one female. Courts are limited by the smaller group,
+ * and rest is rotated separately within each gender.
+ */
+export function generateMixedRound(
+  roundNumber: number,
+  players: Player[],
+  courtsCount: number,
+  partnerMatrix: Matrix,
+  opponentMatrix: Matrix,
+  restingTracker: Record<string, number>
+): Round {
+  const males = players.filter(p => p.gender === 'M').map(p => p.id);
+  const females = players.filter(p => p.gender === 'F').map(p => p.id);
+  const courts = Math.min(courtsCount, Math.floor(males.length / 2), Math.floor(females.length / 2));
+
+  // Those who have rested most play first; ties are broken randomly.
+  const pickActive = (ids: string[]) =>
+    shuffle(ids)
+      .sort((a, b) => (restingTracker[b] ?? 0) - (restingTracker[a] ?? 0))
+      .slice(0, courts * 2);
+  const activeMales = pickActive(males);
+  const activeFemales = pickActive(females);
+
+  let bestMatches: FourPlayers[] = [];
+  let bestScore = Infinity;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const m = shuffle(activeMales);
+    const f = shuffle(activeFemales);
+    const proposals: FourPlayers[] = [];
+    for (let c = 0; c < courts; c++) {
+      proposals.push([m[c * 2], f[c * 2], m[c * 2 + 1], f[c * 2 + 1]]);
+    }
+    const s = scoreRound(proposals, partnerMatrix, opponentMatrix);
+    if (s < bestScore) {
+      bestScore = s;
+      bestMatches = proposals;
+    }
+  }
+
+  const active = new Set([...activeMales, ...activeFemales]);
+  return {
+    roundNumber,
+    status: 'pending',
+    matches: bestMatches.map(([a, b, c, d], i) => ({
+      id: matchId(roundNumber, i + 1),
+      courtNumber: i + 1,
+      teamA: [a, b],
+      teamB: [c, d],
+      scoreA: null,
+      scoreB: null,
+    })),
+    restingPlayerIds: players.map(p => p.id).filter(id => !active.has(id)),
+  };
+}
+
+export function generateMixedSchedule(
   players: Player[],
   courtsCount: number,
   totalRounds: number
+): Round[] {
+  return generateAmericanoSchedule(players, courtsCount, totalRounds, generateMixedRound);
+}
+
+export function generateAmericanoSchedule(
+  players: Player[],
+  courtsCount: number,
+  totalRounds: number,
+  makeRound: typeof generateRound = generateRound
 ): Round[] {
   const partnerMatrix = createMatrix(players.map(p => p.id));
   const opponentMatrix = createMatrix(players.map(p => p.id));
@@ -119,7 +184,7 @@ export function generateAmericanoSchedule(
 
   const rounds: Round[] = [];
   for (let r = 1; r <= totalRounds; r++) {
-    const round = generateRound(r, players, courtsCount, partnerMatrix, opponentMatrix, restingTracker);
+    const round = makeRound(r, players, courtsCount, partnerMatrix, opponentMatrix, restingTracker);
     for (const id of round.restingPlayerIds) restingTracker[id]++;
     for (const m of round.matches) {
       updateMatrix(partnerMatrix, m);

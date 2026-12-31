@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useTournamentStore } from '../../store/tournamentStore';
 import { ChevronLeft, ChevronRight, Plus, X, Check } from 'lucide-react';
-import type { TournamentFormat, ScoringMode, MexicanoPairingRule } from '../../types';
+import type { Gender, TournamentFormat, ScoringMode, MexicanoPairingRule } from '../../types';
 
 const AVATAR_COLORS = [
   '#ef4444', '#f97316', '#eab308', '#22c55e',
@@ -20,6 +20,7 @@ const FORMAT_OPTIONS: { id: TournamentFormat; label: string; desc: string }[] = 
 interface PlayerEntry {
   id: string;
   name: string;
+  gender?: Gender;
   avatarColor: string;
 }
 
@@ -134,14 +135,28 @@ export function TournamentSetup({
     onStart();
   };
 
+  const validPlayers = state.players.filter(p => p.name.trim());
+  const isMixed = state.format === 'mixed';
+  const maleCount = validPlayers.filter(p => p.gender === 'M').length;
+  const femaleCount = validPlayers.filter(p => p.gender === 'F').length;
+  const unsetCount = validPlayers.length - maleCount - femaleCount;
+  const mixedReady = unsetCount === 0 && maleCount >= 2 && femaleCount >= 2;
+  const mixedCourts = Math.floor(Math.min(maleCount, femaleCount) / 2);
+
+  const setGender = (id: string, gender: Gender) => {
+    setState(s => ({
+      ...s,
+      players: s.players.map(p => (p.id === id ? { ...p, gender } : p)),
+    }));
+  };
+
   const canNext = () => {
     if (step === 0) return state.name.trim().length > 0;
-    if (step === 1) return state.players.filter(p => p.name.trim()).length >= 4;
+    if (step === 1) return validPlayers.length >= 4 && (!isMixed || mixedReady);
     return true;
   };
 
   const steps = ['Setup', 'Players', 'Scoring', 'Review'];
-  const validPlayers = state.players.filter(p => p.name.trim());
 
   return (
     <div className="p-4 flex flex-col min-h-screen">
@@ -266,6 +281,7 @@ export function TournamentSetup({
         <div className="flex-1 space-y-3">
           <p className="text-slate-400 text-sm">
             Add at least 4 players. Press Enter to add quickly.
+            {isMixed && ' Mark each player as male (M) or female (F).'}
           </p>
           <div className="space-y-2">
             {state.players.map((player, idx) => (
@@ -289,8 +305,30 @@ export function TournamentSetup({
                   }
                   onKeyDown={e => handlePlayerKey(e, idx)}
                   placeholder={`Player ${idx + 1}`}
-                  className="flex-1 bg-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 outline-none focus:ring-2 focus:ring-sky-500"
+                  className="flex-1 min-w-0 bg-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 outline-none focus:ring-2 focus:ring-sky-500"
                 />
+                {isMixed && (
+                  <div className="flex gap-1 shrink-0">
+                    {(['M', 'F'] as Gender[]).map(g => (
+                      <button
+                        key={g}
+                        type="button"
+                        aria-label={`${player.name.trim() || `Player ${idx + 1}`}: ${g === 'M' ? 'male' : 'female'}`}
+                        aria-pressed={player.gender === g}
+                        onClick={() => setGender(player.id, g)}
+                        className={`w-10 h-12 rounded-xl font-bold transition-colors ${
+                          player.gender !== g
+                            ? 'bg-slate-800 text-slate-400'
+                            : g === 'M'
+                              ? 'bg-sky-500 text-white'
+                              : 'bg-pink-500 text-white'
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {state.players.length > 4 && (
                   <button
                     onClick={() => removePlayer(player.id)}
@@ -312,6 +350,16 @@ export function TournamentSetup({
             {validPlayers.length} player{validPlayers.length !== 1 ? 's' : ''} added
             {validPlayers.length < 4 ? ` (need ${4 - validPlayers.length} more)` : ''}
           </p>
+          {isMixed && (
+            <p className="text-xs text-slate-500 text-center">
+              {maleCount} male, {femaleCount} female
+              {unsetCount > 0 && `, ${unsetCount} not set`}
+              {(maleCount < 2 || femaleCount < 2) && ' (need at least 2 of each)'}
+              {mixedReady &&
+                mixedCourts < state.courtsCount &&
+                `. Only enough for ${mixedCourts} of ${state.courtsCount} courts`}
+            </p>
+          )}
         </div>
       )}
 
@@ -422,7 +470,12 @@ export function TournamentSetup({
                   ? `${state.targetPoints} points`
                   : `${state.roundDurationSec / 60} min`,
               ],
-              ['Players', String(validPlayers.length)],
+              [
+                'Players',
+                isMixed
+                  ? `${validPlayers.length} (${maleCount} male, ${femaleCount} female)`
+                  : String(validPlayers.length),
+              ],
             ].map(([label, value]) => (
               <div key={label} className="flex justify-between pt-3 first:pt-0">
                 <span className="text-slate-400">{label}</span>
@@ -446,6 +499,7 @@ export function TournamentSetup({
                     style={{ backgroundColor: p.avatarColor }}
                   />
                   <span className="text-sm font-medium text-white">{p.name}</span>
+                  {isMixed && <span className="text-xs text-slate-400">{p.gender}</span>}
                 </div>
               ))}
             </div>

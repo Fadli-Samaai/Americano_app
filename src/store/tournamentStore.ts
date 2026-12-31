@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { Tournament, Round } from '../types';
 import {
   generateAmericanoSchedule,
+  generateMixedSchedule,
   generateMexicanoRound,
   createMatrix,
   updateMatrix,
@@ -46,7 +47,9 @@ export const useTournamentStore = create<TournamentStore>()(
           tournaments: s.tournaments.map(t => {
             if (t.id !== id) return t;
             let rounds: Round[] = [];
-            if (t.format === 'americano' || t.format === 'mixed' || t.format === 'team') {
+            if (t.format === 'mixed') {
+              rounds = generateMixedSchedule(t.players, t.courtsCount, t.totalRounds);
+            } else if (t.format === 'americano' || t.format === 'team') {
               rounds = generateAmericanoSchedule(t.players, t.courtsCount, t.totalRounds);
             } else {
               const partnerMatrix = createMatrix(t.players.map(p => p.id));
