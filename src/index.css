@@ -5,9 +5,23 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+      system-ui, sans-serif;
   }
+
   body {
-    @apply bg-slate-900 text-white;
+    background-color: #0B0C0E;
+    color: #ffffff;
     overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Hide scrollbars */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
   }
 }

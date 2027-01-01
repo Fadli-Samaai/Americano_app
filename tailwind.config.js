@@ -1,3 +1,5 @@
+import plugin from 'tailwindcss/plugin';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
@@ -5,9 +7,89 @@ export default {
   theme: {
     extend: {
       colors: {
-        court: { 400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7' },
-      }
-    }
+        // Canvas
+        'ios-bg':       '#0B0C0E',
+        // Glass surfaces (reference values — actual glass uses bg-white/opacity)
+        'ios-card':     '#1C1C1E',
+        'ios-surface':  '#2C2C2E',
+        'ios-elevated': '#3A3A3C',
+        // System accents
+        'ios-blue':     '#0A84FF',
+        'ios-green':    '#30D158',
+        'ios-red':      '#FF453A',
+        'ios-orange':   '#FF9F0A',
+        'ios-yellow':   '#FFD60A',
+        // Labels
+        'ios-l1':       '#FFFFFF',
+        'ios-l2':       '#8E8E93',
+        'ios-l3':       '#636366',
+        'ios-l4':       '#48484A',
+      },
+      borderColor: {
+        'ios-sep': 'rgba(255,255,255,0.08)',
+      },
+      backdropSaturate: {
+        150: '1.5',
+        180: '1.8',
+      },
+    },
   },
-  plugins: []
-}
+  plugins: [
+    plugin(({ addUtilities }) => {
+      addUtilities({
+        // ── Liquid Glass surfaces ──────────────────────────────────────────
+        '.glass-card': {
+          background:       'rgba(255,255,255,0.06)',
+          backdropFilter:   'blur(40px) saturate(1.5)',
+          WebkitBackdropFilter: 'blur(40px) saturate(1.5)',
+          border:           '1px solid rgba(255,255,255,0.14)',
+          borderRadius:     '24px',
+          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.22), 0 12px 32px -8px rgba(0,0,0,0.65)',
+        },
+        '.glass-pill': {
+          background:       'rgba(255,255,255,0.09)',
+          backdropFilter:   'blur(24px) saturate(1.8)',
+          WebkitBackdropFilter: 'blur(24px) saturate(1.8)',
+          border:           '1px solid rgba(255,255,255,0.18)',
+          borderRadius:     '9999px',
+          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.28)',
+        },
+        '.glass-btn-primary': {
+          background:       'rgba(10,132,255,0.90)',
+          backdropFilter:   'blur(24px) saturate(1.8)',
+          WebkitBackdropFilter: 'blur(24px) saturate(1.8)',
+          border:           '1px solid rgba(255,255,255,0.30)',
+          borderRadius:     '9999px',
+          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.45), 0 8px 24px -4px rgba(10,132,255,0.5)',
+        },
+        '.glass-btn-green': {
+          background:       'rgba(48,209,88,0.85)',
+          backdropFilter:   'blur(24px) saturate(1.8)',
+          WebkitBackdropFilter: 'blur(24px) saturate(1.8)',
+          border:           '1px solid rgba(255,255,255,0.25)',
+          borderRadius:     '9999px',
+          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.45), 0 8px 24px -4px rgba(48,209,88,0.4)',
+        },
+        '.glass-nav': {
+          background:       'rgba(255,255,255,0.08)',
+          backdropFilter:   'blur(40px) saturate(1.8)',
+          WebkitBackdropFilter: 'blur(40px) saturate(1.8)',
+          border:           '1px solid rgba(255,255,255,0.16)',
+          borderRadius:     '9999px',
+          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.25), 0 16px 40px rgba(0,0,0,0.6)',
+        },
+        // ── Safe area / nav clearance ─────────────────────────────────────
+        '.pb-nav': {
+          paddingBottom: 'max(7rem, calc(5rem + env(safe-area-inset-bottom)))',
+        },
+        '.pb-safe': {
+          paddingBottom: 'env(safe-area-inset-bottom)',
+        },
+        // ── Typography ────────────────────────────────────────────────────
+        '.font-tabular': {
+          fontVariantNumeric: 'tabular-nums',
+        },
+      });
+    }),
+  ],
+};
