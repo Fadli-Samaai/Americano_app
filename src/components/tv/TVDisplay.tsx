@@ -3,6 +3,7 @@ import { Maximize2 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { BroadcastPayload } from '../../services/broadcast';
 import { fetchBroadcast, subscribeToBroadcast } from '../../services/broadcast';
+import { playAlarm, formatCountdown } from '../../utils/alarm';
 
 interface Props {
   code: string;
@@ -23,7 +24,9 @@ export function TVDisplay({ code, onBack }: Props) {
   const scrollAnimRef         = useRef<ReturnType<typeof setInterval> | null>(null);
   const wakeLockRef           = useRef<WakeLockSentinel | null>(null);
 
-  const tvUrl = `https://letsplayamericano.com/#tv/${code}`;
+  const tvUrl = `https://americano.fadlisamaai.com/#tv/${code}`;
+  const [tvRemaining, setTvRemaining] = useState<number>(0);
+  const tvAlarmFiredRef = useRef<string | null>(null); // tracks timerEndsAt for which alarm fired
 
   // Load initial data
   const loadData = useCallback(async () => {
@@ -112,6 +115,23 @@ export function TVDisplay({ code, onBack }: Props) {
     };
   }, [payload]);
 
+  // TV countdown tick + alarm
+  useEffect(() => {
+    const endsAt = payload?.timerEndsAt;
+    if (!endsAt) { setTvRemaining(0); return; }
+    const tick = () => {
+      const r = (new Date(endsAt).getTime() - Date.now()) / 1000;
+      setTvRemaining(r);
+      if (r <= 0 && tvAlarmFiredRef.current !== endsAt) {
+        tvAlarmFiredRef.current = endsAt;
+        playAlarm();
+      }
+    };
+    tick();
+    const id = setInterval(tick, 500);
+    return () => clearInterval(id);
+  }, [payload?.timerEndsAt]);
+
   function handleFullscreen() {
     document.documentElement.requestFullscreen().catch(() => {});
   }
@@ -166,12 +186,26 @@ export function TVDisplay({ code, onBack }: Props) {
           </span>
         </div>
 
-        {/* Center: round info */}
-        <div className="text-lg font-semibold tabular-nums text-ios-l2">
-          Round{' '}
-          <span className="text-white">{payload.currentRoundNumber}</span>
-          {' / '}
-          {payload.totalRounds}
+        {/* Center: round info + timer */}
+        <div className="flex flex-col items-center gap-1">
+          <div className="text-lg font-semibold tabular-nums text-ios-l2">
+            Round{' '}
+            <span className="text-white">{payload.currentRoundNumber}</span>
+            {' / '}
+            {payload.totalRounds}
+          </div>
+          {payload.timerEndsAt && tvRemaining > 0 && (
+            <div
+              className="px-4 py-1 rounded-full tabular-nums font-bold text-2xl"
+              style={{
+                background: tvRemaining <= 30 ? 'rgba(255,59,48,0.18)' : 'rgba(10,132,255,0.12)',
+                border: `1px solid ${tvRemaining <= 30 ? 'rgba(255,59,48,0.40)' : 'rgba(10,132,255,0.30)'}`,
+                color: tvRemaining <= 30 ? '#FF3B30' : '#0A84FF',
+              }}
+            >
+              {formatCountdown(tvRemaining)}
+            </div>
+          )}
         </div>
 
         {/* Right: LIVE pill + fullscreen */}

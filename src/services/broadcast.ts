@@ -28,10 +28,11 @@ export interface BroadcastPayload {
   standings: ReturnType<typeof computeStandings>;
   players: Tournament['players'];
   status: Tournament['status'];
+  timerEndsAt: string | null;
   updatedAt: string;
 }
 
-export function buildPayload(t: Tournament): BroadcastPayload {
+export function buildPayload(t: Tournament, timerEndsAt: string | null = null): BroadcastPayload {
   return {
     tournamentName: t.name,
     format: t.format,
@@ -41,6 +42,7 @@ export function buildPayload(t: Tournament): BroadcastPayload {
     standings: computeStandings(t),
     players: t.players,
     status: t.status,
+    timerEndsAt,
     updatedAt: new Date().toISOString(),
   };
 }

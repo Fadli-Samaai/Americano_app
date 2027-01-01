@@ -8,6 +8,7 @@ import { computeStandings } from '../../engine/standings';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { ChevronRight, Users, Tv } from 'lucide-react';
 import { updateBroadcast, buildPayload } from '../../services/broadcast';
+import { playAlarm, formatCountdown } from '../../utils/alarm';
 import type { Match } from '../../types';
 
 type Tab = 'matches' | 'standings';
@@ -22,12 +23,15 @@ export function ActiveTournament({
   const [tab, setTab] = useState<Tab>('matches');
   const [editingMatch, setEditingMatch] = useState<{ roundNum: number; match: Match } | null>(null);
   const [showBroadcast, setShowBroadcast] = useState(false);
+  const [timerEndsAt, setTimerEndsAt] = useState<string | null>(null);
+  const [remaining, setRemaining] = useState<number>(0);
   const { getActiveTournament, completeRound } = useTournamentStore();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const alarmFiredRef = useRef<number | null>(null); // tracks which round alarm has fired
 
   const tournament = getActiveTournament();
 
-  // Auto-sync broadcast when tournament changes
+  // Auto-sync broadcast when tournament or timer changes
   useEffect(() => {
     if (!tournament) return;
     const stored = localStorage.getItem(`broadcast:${tournament.id}`);
@@ -40,12 +44,41 @@ export function ActiveTournament({
     }
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      updateBroadcast(parsed.code, parsed.hostToken, buildPayload(tournament));
+      updateBroadcast(parsed.code, parsed.hostToken, buildPayload(tournament, timerEndsAt));
     }, 400);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [tournament]);
+  }, [tournament, timerEndsAt]);
+
+  // Auto-start timer when a new round begins (timed scoring mode only)
+  useEffect(() => {
+    if (!tournament || tournament.scoringMode !== 'timed') return;
+    const activeRound = tournament.rounds.find(r => r.status === 'active');
+    if (!activeRound) { setTimerEndsAt(null); return; }
+    // Start fresh timer for this round
+    const endsAt = new Date(Date.now() + tournament.roundDurationSec * 1000).toISOString();
+    setTimerEndsAt(endsAt);
+    alarmFiredRef.current = null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tournament?.rounds.find(r => r.status === 'active')?.roundNumber]);
+
+  // Countdown tick
+  useEffect(() => {
+    if (!timerEndsAt) { setRemaining(0); return; }
+    const tick = () => {
+      const r = (new Date(timerEndsAt).getTime() - Date.now()) / 1000;
+      setRemaining(r);
+      if (r <= 0 && alarmFiredRef.current !== -1) {
+        alarmFiredRef.current = -1;
+        playAlarm();
+        setTimerEndsAt(null);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 500);
+    return () => clearInterval(id);
+  }, [timerEndsAt]);
 
   if (!tournament) {
     return (
@@ -92,6 +125,22 @@ export function ActiveTournament({
               <Tv size={15} />
               <span className="text-xs font-medium">TV</span>
             </button>
+            {timerEndsAt && remaining > 0 && (
+              <div
+                className="px-3 py-1.5 rounded-full"
+                style={{
+                  background: remaining <= 30 ? 'rgba(255,59,48,0.18)' : 'rgba(10,132,255,0.15)',
+                  border: `1px solid ${remaining <= 30 ? 'rgba(255,59,48,0.35)' : 'rgba(10,132,255,0.25)'}`,
+                }}
+              >
+                <span
+                  className="font-bold text-sm font-tabular"
+                  style={{ color: remaining <= 30 ? '#FF3B30' : '#0A84FF' }}
+                >
+                  {formatCountdown(remaining)}
+                </span>
+              </div>
+            )}
             {activeRound && (
               <div
                 className="px-3 py-1.5 rounded-full"

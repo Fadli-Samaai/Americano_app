@@ -45,7 +45,7 @@ export function BroadcastModal({ tournament, onClose }: Props) {
     }
   }, [storageKey]);
 
-  const tvUrl = code ? `https://letsplayamericano.com/#tv/${code}` : '';
+  const tvUrl = code ? `https://americano.fadlisamaai.com/#tv/${code}` : '';
 
   async function handleStart() {
     setError(null);
