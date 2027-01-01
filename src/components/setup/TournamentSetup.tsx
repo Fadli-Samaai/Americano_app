@@ -145,7 +145,7 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
   const steps = ['Setup', 'Players', 'Scoring', 'Review'];
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto overscroll-none">
+    <div className="flex flex-col h-full overflow-y-auto">
       {/* Nav */}
       <div className="flex items-center px-2 pt-14 pb-2">
         <button

@@ -78,7 +78,7 @@ export default function App() {
 
       {/* ── App viewport ────────────────────────────────────────────────── */}
       <div className="h-full max-w-lg mx-auto flex flex-col">
-        <div className={`flex-1 overflow-y-auto overscroll-none ${showNav ? 'pb-nav' : ''}`}>
+        <div className={`flex-1 overflow-y-auto ${showNav ? 'pb-nav' : ''}`}>
           {screen === 'home' && (
             <Home
               onNewTournament={() => setScreen('setup')}
