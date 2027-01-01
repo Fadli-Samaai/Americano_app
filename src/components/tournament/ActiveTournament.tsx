@@ -42,7 +42,7 @@ export function ActiveTournament({
   const allScored   = activeRound?.matches.every(m => m.scoreA !== null && m.scoreB !== null);
 
   return (
-    <div className="relative flex flex-col h-[100dvh]">
+    <div className="relative flex flex-col h-full">
       {/* Glass sticky header */}
       <div
         className="shrink-0 px-4 pt-14 pb-3"

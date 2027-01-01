@@ -10,6 +10,13 @@ import { Home as HomeIcon, Play, Clock, Plus } from 'lucide-react';
 
 type Screen = 'home' | 'setup' | 'play' | 'history' | 'headToHead';
 
+const VALID_SCREENS = new Set<Screen>(['home', 'setup', 'play', 'history', 'headToHead']);
+
+function hashToScreen(hash: string): Screen {
+  const s = hash.replace('#', '') as Screen;
+  return VALID_SCREENS.has(s) ? s : 'home';
+}
+
 const NAV_ITEMS: { id: Screen; icon: typeof HomeIcon; label: string }[] = [
   { id: 'home',    icon: HomeIcon, label: 'Home'    },
   { id: 'play',    icon: Play,     label: 'Play'    },
@@ -18,7 +25,7 @@ const NAV_ITEMS: { id: Screen; icon: typeof HomeIcon; label: string }[] = [
 ];
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreenState] = useState<Screen>(() => hashToScreen(window.location.hash));
   const [h2hInitialPlayerId, setH2hInitialPlayerId] = useState<string | null>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const { setActiveTournament, tournaments } = useTournamentStore();
@@ -27,6 +34,11 @@ export default function App() {
   const isInstalled =
     window.matchMedia('(display-mode: standalone)').matches ||
     !!(navigator as { standalone?: boolean }).standalone;
+
+  function setScreen(s: Screen) {
+    window.location.hash = s === 'home' ? '' : s;
+    setScreenState(s);
+  }
 
   const allPlayers = useMemo(() => {
     const seen = new Set<string>();
@@ -46,6 +58,11 @@ export default function App() {
     document.documentElement.classList.add('dark');
     if (shouldShowInstallModal()) setShowInstallModal(true);
 
+    function onHashChange() {
+      setScreenState(hashToScreen(window.location.hash));
+    }
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   return (
@@ -60,8 +77,8 @@ export default function App() {
       </div>
 
       {/* ── App viewport ────────────────────────────────────────────────── */}
-      <div className="h-[100dvh] max-w-lg mx-auto flex flex-col overflow-hidden">
-        <div className={`flex-1 overflow-y-auto ${showNav ? 'pb-nav' : ''}`}>
+      <div className="h-full max-w-lg mx-auto flex flex-col">
+        <div className={`flex-1 overflow-y-auto overscroll-none ${showNav ? 'pb-nav' : ''}`}>
           {screen === 'home' && (
             <Home
               onNewTournament={() => setScreen('setup')}

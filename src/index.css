@@ -4,6 +4,9 @@
 
 @layer base {
   html {
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
     background-color: #000000;
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
@@ -14,13 +17,17 @@
   }
 
   body {
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
     background-color: #000000;
     color: #ffffff;
-    overscroll-behavior: none;
     -webkit-font-smoothing: antialiased;
   }
 
   #root {
+    height: 100dvh;
+    overflow: hidden;
     background-color: #000000;
   }
 
