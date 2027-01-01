@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTournamentStore } from '../store/tournamentStore';
-import { Plus, ChevronRight, Users } from 'lucide-react';
+import { Plus, ChevronRight, Users, Trash2, FlagTriangleRight } from 'lucide-react';
 import type { Tournament } from '../types';
 
 const FORMAT_LABELS: Record<string, string> = {
@@ -18,8 +18,14 @@ function SectionLabel({ children }: { children: ReactNode }) {
   );
 }
 
-function TournamentRow({ t, onResume }: { t: Tournament; onResume: () => void }) {
+function TournamentRow({ t, onResume, onDelete, onEnd }: {
+  t: Tournament;
+  onResume: () => void;
+  onDelete?: () => void;
+  onEnd?: () => void;
+}) {
   const { setActiveTournament } = useTournamentStore();
+  const isLive = t.status === 'active';
 
   const statusCfg = {
     active:    { label: 'Live',  cls: 'text-ios-green bg-ios-green/[0.15] border border-ios-green/20'  },
@@ -28,28 +34,55 @@ function TournamentRow({ t, onResume }: { t: Tournament; onResume: () => void })
   }[t.status];
 
   return (
-    <button
-      onClick={() => { setActiveTournament(t.id); onResume(); }}
-      className="w-full flex items-center gap-3 px-4 py-3.5 transition-all duration-150 active:bg-white/[0.04] text-left"
-    >
-      <div className="flex-1 min-w-0">
-        <p className="font-semibold text-ios-l1 truncate leading-snug">{t.name}</p>
-        <p className="text-sm text-ios-l2 mt-0.5 flex items-center gap-2">
-          <span>{FORMAT_LABELS[t.format]}</span>
-          <span className="w-px h-3 bg-white/10 inline-block" />
-          <span className="flex items-center gap-1">
-            <Users size={11} strokeWidth={1.75} />
-            {t.players.length}
-          </span>
-          <span className="w-px h-3 bg-white/10 inline-block" />
-          <span>{new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-        </p>
-      </div>
-      <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${statusCfg.cls}`}>
-        {statusCfg.label}
-      </span>
-      <ChevronRight size={14} strokeWidth={1.75} className="text-ios-l4 shrink-0" />
-    </button>
+    <div className="flex items-center gap-2 px-4 py-3 transition-all duration-150">
+      {/* Resume tap area */}
+      <button
+        onClick={() => { setActiveTournament(t.id); onResume(); }}
+        className="flex-1 min-w-0 flex items-center gap-3 text-left active:opacity-70 transition-opacity"
+      >
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold text-ios-l1 truncate leading-snug">{t.name}</p>
+          <p className="text-sm text-ios-l2 mt-0.5 flex items-center gap-2">
+            <span>{FORMAT_LABELS[t.format]}</span>
+            <span className="w-px h-3 bg-white/10 inline-block" />
+            <span className="flex items-center gap-1">
+              <Users size={11} strokeWidth={1.75} />
+              {t.players.length}
+            </span>
+            <span className="w-px h-3 bg-white/10 inline-block" />
+            <span>{new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+          </p>
+        </div>
+        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${statusCfg.cls}`}>
+          {statusCfg.label}
+        </span>
+        {!isLive && <ChevronRight size={14} strokeWidth={1.75} className="text-ios-l4 shrink-0" />}
+      </button>
+
+      {/* Live action buttons */}
+      {isLive && (
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onEnd && (
+            <button
+              onClick={onEnd}
+              className="w-8 h-8 flex items-center justify-center rounded-full active:opacity-60 transition-opacity"
+              style={{ background: 'rgba(255,255,255,0.09)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.28)' }}
+            >
+              <FlagTriangleRight size={14} strokeWidth={1.75} className="text-ios-l2" />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              onClick={onDelete}
+              className="w-8 h-8 flex items-center justify-center rounded-full active:opacity-60 transition-opacity"
+              style={{ background: 'rgba(255,59,48,0.12)', border: '1px solid rgba(255,59,48,0.22)', boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.12)' }}
+            >
+              <Trash2 size={14} strokeWidth={1.75} className="text-ios-red" />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -78,7 +111,7 @@ export function Home({
   onNewTournament: () => void;
   onResume: () => void;
 }) {
-  const { tournaments } = useTournamentStore();
+  const { tournaments, deleteTournament, endTournament } = useTournamentStore();
   const sorted = [...tournaments].sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
   );
@@ -112,7 +145,12 @@ export function Home({
             {active.map((t, i) => (
               <div key={t.id}>
                 {i > 0 && <div className="mx-4 h-px bg-white/[0.08]" />}
-                <TournamentRow t={t} onResume={onResume} />
+                <TournamentRow
+                  t={t}
+                  onResume={onResume}
+                  onEnd={() => { if (confirm(`End "${t.name}"? It will be marked as completed.`)) endTournament(t.id); }}
+                  onDelete={() => { if (confirm(`Delete "${t.name}"? This cannot be undone.`)) deleteTournament(t.id); }}
+                />
               </div>
             ))}
           </GlassGroup>

@@ -26,6 +26,7 @@ interface TournamentStore {
   ) => void;
   completeRound: (tournamentId: string, roundNum: number) => void;
   deleteTournament: (id: string) => void;
+  endTournament: (id: string) => void;
   getActiveTournament: () => Tournament | undefined;
 }
 
@@ -143,6 +144,15 @@ export const useTournamentStore = create<TournamentStore>()(
       deleteTournament: (id) => {
         set(s => ({
           tournaments: s.tournaments.filter(t => t.id !== id),
+          activeTournamentId: s.activeTournamentId === id ? null : s.activeTournamentId,
+        }));
+      },
+
+      endTournament: (id) => {
+        set(s => ({
+          tournaments: s.tournaments.map(t =>
+            t.id === id ? { ...t, status: 'completed' } : t
+          ),
           activeTournamentId: s.activeTournamentId === id ? null : s.activeTournamentId,
         }));
       },
