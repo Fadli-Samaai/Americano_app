@@ -4,9 +4,16 @@ import { TournamentSetup } from './components/setup/TournamentSetup';
 import { ActiveTournament } from './components/tournament/ActiveTournament';
 import { HistoryScreen } from './components/HistoryScreen';
 import { useTournamentStore } from './store/tournamentStore';
-import { Home as HomeIcon, Play, Trophy, History } from 'lucide-react';
+import { Home as HomeIcon, Play, Clock, Plus } from 'lucide-react';
 
 type Screen = 'home' | 'setup' | 'play' | 'history';
+
+const NAV_ITEMS: { id: Screen; icon: typeof HomeIcon; label: string }[] = [
+  { id: 'home',    icon: HomeIcon, label: 'Home'    },
+  { id: 'play',    icon: Play,     label: 'Play'    },
+  { id: 'history', icon: Clock,    label: 'History' },
+  { id: 'setup',   icon: Plus,     label: 'New'     },
+];
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
@@ -17,8 +24,9 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white flex flex-col max-w-lg mx-auto relative">
-      <div className="flex-1 overflow-y-auto pb-20">
+    <div className="h-[100dvh] bg-ios-bg text-ios-l1 flex flex-col max-w-lg mx-auto overflow-hidden">
+      {/* Scrollable content */}
+      <div className="flex-1 overflow-y-auto">
         {screen === 'home' && (
           <Home
             onNewTournament={() => setScreen('setup')}
@@ -32,29 +40,31 @@ export default function App() {
           />
         )}
         {screen === 'play' && (
-          <ActiveTournament onEnd={() => { setActiveTournament(null); setScreen('home'); }} />
+          <ActiveTournament
+            onEnd={() => {
+              setActiveTournament(null);
+              setScreen('home');
+            }}
+          />
         )}
         {screen === 'history' && <HistoryScreen />}
       </div>
 
-      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-slate-800 border-t border-slate-700 flex pb-safe">
-        {(
-          [
-            { id: 'home' as Screen, icon: HomeIcon, label: 'Home' },
-            { id: 'play' as Screen, icon: Play, label: 'Play' },
-            { id: 'history' as Screen, icon: History, label: 'History' },
-            { id: 'setup' as Screen, icon: Trophy, label: 'New' },
-          ]
-        ).map(({ id, icon: Icon, label }) => (
+      {/* Bottom tab bar — glass */}
+      <nav
+        className="shrink-0 flex backdrop-blur-2xl bg-black/80 border-t border-white/[0.10]"
+        style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 8px)' }}
+      >
+        {NAV_ITEMS.map(({ id, icon: Icon, label }) => (
           <button
             key={id}
             onClick={() => setScreen(id)}
-            className={`flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors ${
-              screen === id ? 'text-sky-400' : 'text-slate-400'
+            className={`flex-1 flex flex-col items-center justify-center pt-2 pb-1 gap-0.5 transition-colors active:scale-95 duration-150 ${
+              screen === id ? 'text-ios-blue' : 'text-ios-l3'
             }`}
           >
-            <Icon size={22} />
-            <span className="text-xs font-medium">{label}</span>
+            <Icon size={22} strokeWidth={1.75} />
+            <span className="text-[10px] font-medium tracking-tight">{label}</span>
           </button>
         ))}
       </nav>

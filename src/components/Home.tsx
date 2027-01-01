@@ -1,5 +1,5 @@
 import { useTournamentStore } from '../store/tournamentStore';
-import { Plus, ChevronRight, Trophy, Users } from 'lucide-react';
+import { Plus, ChevronRight, Users } from 'lucide-react';
 import type { Tournament } from '../types';
 
 const FORMAT_LABELS: Record<string, string> = {
@@ -9,49 +9,54 @@ const FORMAT_LABELS: Record<string, string> = {
   team: 'Team',
 };
 
-function TournamentCard({
-  t,
-  onResume,
-}: {
-  t: Tournament;
-  onResume: () => void;
-}) {
+function TournamentRow({ t, onResume }: { t: Tournament; onResume: () => void }) {
   const { setActiveTournament } = useTournamentStore();
+
+  const statusConfig = {
+    active:    { label: 'Live',  color: 'text-ios-green bg-ios-green/15'  },
+    completed: { label: 'Done',  color: 'text-ios-l3 bg-ios-surface'      },
+    setup:     { label: 'Setup', color: 'text-ios-blue bg-ios-blue/15'    },
+  }[t.status];
+
   return (
     <button
-      onClick={() => {
-        setActiveTournament(t.id);
-        onResume();
-      }}
-      className="w-full bg-slate-800 rounded-2xl p-4 flex items-center gap-4 text-left active:scale-95 transition-transform"
+      onClick={() => { setActiveTournament(t.id); onResume(); }}
+      className="w-full flex items-center gap-3 px-4 py-3.5 active:bg-white/[0.04] transition-colors duration-150 text-left"
     >
-      <div className="bg-sky-500/20 rounded-xl p-3">
-        <Trophy size={22} className="text-sky-400" />
-      </div>
       <div className="flex-1 min-w-0">
-        <div className="font-semibold text-white truncate">{t.name}</div>
-        <div className="text-sm text-slate-400 flex gap-3 mt-0.5">
+        <p className="font-semibold text-ios-l1 truncate leading-snug">{t.name}</p>
+        <p className="text-sm text-ios-l2 mt-0.5 flex items-center gap-2">
           <span>{FORMAT_LABELS[t.format]}</span>
+          <span className="w-px h-3 bg-ios-surface inline-block" />
           <span className="flex items-center gap-1">
-            <Users size={12} />
+            <Users size={11} strokeWidth={1.75} />
             {t.players.length}
           </span>
-          <span>{new Date(t.date).toLocaleDateString()}</span>
-        </div>
+          <span className="w-px h-3 bg-ios-surface inline-block" />
+          <span>{new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+        </p>
       </div>
-      <div
-        className={`text-xs font-medium px-2 py-1 rounded-full shrink-0 ${
-          t.status === 'active'
-            ? 'bg-lime-500/20 text-lime-400'
-            : t.status === 'completed'
-            ? 'bg-slate-600 text-slate-400'
-            : 'bg-sky-500/20 text-sky-400'
-        }`}
-      >
-        {t.status === 'active' ? 'Live' : t.status === 'completed' ? 'Done' : 'Setup'}
-      </div>
-      <ChevronRight size={16} className="text-slate-500 shrink-0" />
+      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${statusConfig.color}`}>
+        {statusConfig.label}
+      </span>
+      <ChevronRight size={15} strokeWidth={1.75} className="text-ios-l4 shrink-0" />
     </button>
+  );
+}
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-xs font-semibold text-ios-l2 uppercase tracking-wider px-4 mb-1.5">
+      {children}
+    </p>
+  );
+}
+
+function GroupedList({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx-4 bg-ios-card rounded-2xl overflow-hidden divide-y divide-ios-sep">
+      {children}
+    </div>
   );
 }
 
@@ -70,51 +75,58 @@ export function Home({
   const others = sorted.filter(t => t.status !== 'active');
 
   return (
-    <div className="p-4 space-y-6">
-      <div className="pt-6">
-        <h1 className="text-3xl font-black text-white">Padel Tracker</h1>
-        <p className="text-slate-400 text-sm mt-1">Americano & Mexicano</p>
+    <div className="pb-6">
+      {/* Large title header */}
+      <div className="px-4 pt-14 pb-6">
+        <h1 className="text-[34px] font-bold tracking-tight text-ios-l1 leading-none">
+          Padel
+        </h1>
+        <h1 className="text-[34px] font-bold tracking-tight text-ios-l2 leading-none">
+          Tracker
+        </h1>
       </div>
 
-      <button
-        onClick={onNewTournament}
-        className="w-full bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-white font-bold text-lg rounded-2xl py-5 flex items-center justify-center gap-3 transition-colors shadow-lg shadow-sky-500/25"
-      >
-        <Plus size={24} />
-        New Tournament
-      </button>
+      {/* New Tournament CTA */}
+      <div className="px-4 mb-8">
+        <button
+          onClick={onNewTournament}
+          className="w-full bg-ios-blue active:bg-ios-blue/80 text-white font-semibold text-[17px] rounded-2xl py-4 flex items-center justify-center gap-2.5 transition-all duration-150 active:scale-[0.98]"
+        >
+          <Plus size={20} strokeWidth={2} />
+          New Tournament
+        </button>
+      </div>
 
+      {/* Live tournaments */}
       {active.length > 0 && (
-        <div>
-          <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-            Live
-          </h2>
-          <div className="space-y-3">
+        <div className="mb-6">
+          <SectionLabel>Live</SectionLabel>
+          <GroupedList>
             {active.map(t => (
-              <TournamentCard key={t.id} t={t} onResume={onResume} />
+              <TournamentRow key={t.id} t={t} onResume={onResume} />
             ))}
-          </div>
+          </GroupedList>
         </div>
       )}
 
+      {/* Recent */}
       {others.length > 0 && (
-        <div>
-          <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-            Recent
-          </h2>
-          <div className="space-y-3">
-            {others.slice(0, 5).map(t => (
-              <TournamentCard key={t.id} t={t} onResume={onResume} />
+        <div className="mb-6">
+          <SectionLabel>Recent</SectionLabel>
+          <GroupedList>
+            {others.slice(0, 6).map(t => (
+              <TournamentRow key={t.id} t={t} onResume={onResume} />
             ))}
-          </div>
+          </GroupedList>
         </div>
       )}
 
+      {/* Empty state */}
       {tournaments.length === 0 && (
-        <div className="text-center py-16 text-slate-500">
-          <Trophy size={48} className="mx-auto mb-4 opacity-30" />
-          <p className="font-medium">No tournaments yet.</p>
-          <p className="text-sm mt-1">Tap New Tournament to get started!</p>
+        <div className="text-center py-20 px-8">
+          <div className="text-5xl mb-4">🎾</div>
+          <p className="font-semibold text-ios-l1">No tournaments yet</p>
+          <p className="text-sm text-ios-l2 mt-1">Tap New Tournament to get started</p>
         </div>
       )}
     </div>
