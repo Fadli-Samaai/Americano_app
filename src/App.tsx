@@ -21,6 +21,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [h2hInitialPlayerId, setH2hInitialPlayerId] = useState<string | null>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<{ prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> } | null>(null);
   const { setActiveTournament, tournaments } = useTournamentStore();
   const showNav = screen !== 'setup' && screen !== 'headToHead';
 
@@ -45,7 +46,14 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.add('dark');
     if (shouldShowInstallModal()) setShowInstallModal(true);
-  }, []);
+
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as unknown as typeof installPrompt);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -115,7 +123,10 @@ export default function App() {
 
       {/* ── Install modal ──────────────────────────────────────────────── */}
       {showInstallModal && (
-        <InstallModal onClose={() => { markInstallModalSeen(); setShowInstallModal(false); }} />
+        <InstallModal
+          installPrompt={installPrompt}
+          onClose={() => { markInstallModalSeen(); setShowInstallModal(false); }}
+        />
       )}
 
       {/* ── Floating glass tab bar ──────────────────────────────────────── */}

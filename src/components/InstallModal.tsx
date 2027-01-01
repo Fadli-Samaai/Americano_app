@@ -23,23 +23,54 @@ export function markInstallModalSeen() {
   localStorage.setItem(SEEN_KEY, '1');
 }
 
+interface InstallPrompt {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: string }>;
+}
+
 interface Props {
+  installPrompt: InstallPrompt | null;
   onClose: () => void;
 }
 
-export function InstallModal({ onClose }: Props) {
+export function InstallModal({ installPrompt, onClose }: Props) {
   const ios = isIos();
 
-  function close() {
+  function dismiss() {
     markInstallModalSeen();
     onClose();
   }
+
+  async function handleInstall() {
+    if (installPrompt) {
+      // Android / Chrome — trigger the native prompt
+      await installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      if (outcome === 'accepted') { onClose(); return; }
+    } else if (ios && navigator.share) {
+      // iOS Safari — open the share sheet so user can tap "Add to Home Screen"
+      try {
+        await navigator.share({ title: "Let's Play Americano", url: window.location.href });
+      } catch {
+        // user cancelled share sheet — that's fine, keep modal open
+      }
+      return;
+    }
+    // Fallback: just close (steps are visible)
+    dismiss();
+  }
+
+  const installLabel = installPrompt
+    ? 'Install Now'
+    : ios
+      ? 'Open Share Menu'
+      : 'How to Install';
 
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center p-5"
       style={{ background: 'rgba(0,0,0,0.60)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
-      onClick={close}
+      onClick={dismiss}
     >
       <div
         className="glass-card w-full max-w-[340px] rounded-[24px] p-5 relative"
@@ -48,7 +79,7 @@ export function InstallModal({ onClose }: Props) {
       >
         {/* Close button */}
         <button
-          onClick={close}
+          onClick={dismiss}
           className="absolute top-4 right-4 w-7 h-7 flex items-center justify-center rounded-full"
           style={{ background: 'rgba(255,255,255,0.10)' }}
           aria-label="Close"
@@ -99,13 +130,12 @@ export function InstallModal({ onClose }: Props) {
           )}
         </div>
 
-        {/* Dismiss */}
+        {/* Install CTA */}
         <button
-          onClick={close}
-          className="mt-5 w-full py-2.5 rounded-2xl text-ios-l2 text-sm font-medium"
-          style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.10)' }}
+          onClick={handleInstall}
+          className="glass-btn-primary mt-5 w-full py-2.5 rounded-2xl text-white text-sm font-semibold"
         >
-          Maybe later
+          {installLabel}
         </button>
       </div>
     </div>
