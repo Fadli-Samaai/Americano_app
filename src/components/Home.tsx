@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTournamentStore } from '../store/tournamentStore';
-import { Plus, ChevronRight, Users, Trash2, FlagTriangleRight } from 'lucide-react';
+import { Plus, ChevronRight, Users, Trash2, FlagTriangleRight, Info } from 'lucide-react';
 import type { Tournament } from '../types';
 
 const FORMAT_LABELS: Record<string, string> = {
@@ -107,9 +107,11 @@ function GlassGroup({ children }: { children: ReactNode }) {
 export function Home({
   onNewTournament,
   onResume,
+  onInstallInfo,
 }: {
   onNewTournament: () => void;
   onResume: () => void;
+  onInstallInfo?: () => void;
 }) {
   const { tournaments, deleteTournament, endTournament } = useTournamentStore();
   const sorted = [...tournaments].sort(
@@ -121,8 +123,20 @@ export function Home({
   return (
     <div className="pb-4">
       {/* Large title */}
-      <div className="px-4 pt-14 pb-6">
-        <h1 className="text-[34px] font-bold tracking-tight text-ios-l1 leading-none">Let's Play</h1>
+      <div className="px-4 pt-8 pb-6">
+        <div className="flex items-center justify-between">
+          <h1 className="text-[34px] font-bold tracking-tight text-ios-l1 leading-none">Let's Play</h1>
+          {onInstallInfo && (
+            <button
+              onClick={onInstallInfo}
+              className="w-8 h-8 flex items-center justify-center rounded-full"
+              style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}
+              aria-label="Install app"
+            >
+              <Info size={16} className="text-ios-l3" />
+            </button>
+          )}
+        </div>
         <h1 className="text-[34px] font-bold tracking-tight text-ios-l2 leading-none">Americano</h1>
       </div>
 

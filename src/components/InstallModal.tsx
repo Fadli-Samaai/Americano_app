@@ -23,39 +23,16 @@ export function markInstallModalSeen() {
   localStorage.setItem(SEEN_KEY, '1');
 }
 
-interface InstallPrompt {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: string }>;
-}
-
 interface Props {
-  installPrompt: InstallPrompt | null;
   onClose: () => void;
 }
 
-export function InstallModal({ installPrompt, onClose }: Props) {
+export function InstallModal({ onClose }: Props) {
   const ios = isIos();
 
   function dismiss() {
     markInstallModalSeen();
     onClose();
-  }
-
-  async function handleInstall() {
-    if (installPrompt) {
-      // Android Chrome — trigger the native install dialog
-      await installPrompt.prompt();
-      const { outcome } = await installPrompt.userChoice;
-      if (outcome === 'accepted') { onClose(); return; }
-    } else if (ios && navigator.share) {
-      // iOS Safari — share sheet includes "Add to Home Screen"
-      try {
-        await navigator.share({ title: "Let's Play Americano", url: window.location.href });
-      } catch {
-        // user cancelled — keep modal open
-      }
-    }
-    // Android without prompt: keep modal open so the steps remain visible
   }
 
   return (
@@ -122,12 +99,13 @@ export function InstallModal({ installPrompt, onClose }: Props) {
           )}
         </div>
 
-        {/* Install CTA */}
+        {/* Close */}
         <button
-          onClick={handleInstall}
-          className="glass-btn-primary mt-5 w-full py-2.5 rounded-2xl text-white text-sm font-semibold"
+          onClick={dismiss}
+          className="mt-5 w-full py-2.5 rounded-2xl text-ios-l2 text-sm font-medium"
+          style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.10)' }}
         >
-          Install
+          Close
         </button>
       </div>
     </div>

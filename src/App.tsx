@@ -6,7 +6,7 @@ import { HistoryScreen } from './components/HistoryScreen';
 import { HeadToHeadView } from './components/HeadToHeadView';
 import { InstallModal, shouldShowInstallModal, markInstallModalSeen } from './components/InstallModal';
 import { useTournamentStore } from './store/tournamentStore';
-import { Home as HomeIcon, Play, Clock, Plus, Info } from 'lucide-react';
+import { Home as HomeIcon, Play, Clock, Plus } from 'lucide-react';
 
 type Screen = 'home' | 'setup' | 'play' | 'history' | 'headToHead';
 
@@ -21,7 +21,6 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [h2hInitialPlayerId, setH2hInitialPlayerId] = useState<string | null>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<{ prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> } | null>(null);
   const { setActiveTournament, tournaments } = useTournamentStore();
   const showNav = screen !== 'setup' && screen !== 'headToHead';
 
@@ -47,13 +46,7 @@ export default function App() {
     document.documentElement.classList.add('dark');
     if (shouldShowInstallModal()) setShowInstallModal(true);
 
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e as unknown as typeof installPrompt);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <>
@@ -73,6 +66,7 @@ export default function App() {
             <Home
               onNewTournament={() => setScreen('setup')}
               onResume={() => setScreen('play')}
+              onInstallInfo={!isInstalled ? () => setShowInstallModal(true) : undefined}
             />
           )}
           {screen === 'setup' && (
@@ -109,24 +103,9 @@ export default function App() {
         </div>
       </div>
 
-      {/* ── Install info icon (browser mode only) ──────────────────────── */}
-      {!isInstalled && showNav && (
-        <button
-          onClick={() => setShowInstallModal(true)}
-          className="fixed top-[calc(env(safe-area-inset-top)+12px)] right-4 z-40 w-8 h-8 flex items-center justify-center rounded-full"
-          style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}
-          aria-label="Install app"
-        >
-          <Info size={16} className="text-ios-l3" />
-        </button>
-      )}
-
       {/* ── Install modal ──────────────────────────────────────────────── */}
       {showInstallModal && (
-        <InstallModal
-          installPrompt={installPrompt}
-          onClose={() => { markInstallModalSeen(); setShowInstallModal(false); }}
-        />
+        <InstallModal onClose={() => { markInstallModalSeen(); setShowInstallModal(false); }} />
       )}
 
       {/* ── Floating glass tab bar ──────────────────────────────────────── */}
