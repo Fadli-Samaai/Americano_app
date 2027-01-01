@@ -237,15 +237,12 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
                     </div>
                     <button
                       onClick={() => setState(s => ({ ...s, balanceByLevel: !s.balanceByLevel }))}
-                      className="relative w-12 h-7 rounded-full transition-colors duration-200 active:opacity-80 shrink-0"
-                      style={{
-                        background: state.balanceByLevel ? '#0A84FF' : 'rgba(255,255,255,0.18)',
-                        boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.3)',
-                      }}
+                      className="relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                      style={{ background: state.balanceByLevel ? '#0A84FF' : 'rgba(255,255,255,0.16)' }}
                     >
                       <span
-                        className="absolute top-0.5 w-6 h-6 bg-white rounded-full shadow-md transition-transform duration-200"
-                        style={{ transform: state.balanceByLevel ? 'translateX(22px)' : 'translateX(2px)' }}
+                        className="pointer-events-none block h-[27px] w-[27px] rounded-full bg-white shadow-sm transition-transform duration-200"
+                        style={{ transform: state.balanceByLevel ? 'translateX(20px)' : 'translateX(0px)' }}
                       />
                     </button>
                   </div>
@@ -259,12 +256,13 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
                         </div>
                         <SegmentedControl
                           options={[
-                            { id: '0',   label: 'Off (0)' },
-                            { id: '0.5', label: '0.5'     },
-                            { id: '1.0', label: '1.0'     },
+                            { id: '0',   label: 'Off' },
+                            { id: '0.5', label: '0.5' },
+                            { id: '1.0', label: '1.0' },
                           ]}
                           value={String(state.genderOffset)}
                           onChange={v => setState(s => ({ ...s, genderOffset: parseFloat(v) }))}
+                          compact
                         />
                       </div>
                     </>
