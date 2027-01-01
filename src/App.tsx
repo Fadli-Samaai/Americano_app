@@ -4,9 +4,9 @@ import { TournamentSetup } from './components/setup/TournamentSetup';
 import { ActiveTournament } from './components/tournament/ActiveTournament';
 import { HistoryScreen } from './components/HistoryScreen';
 import { HeadToHeadView } from './components/HeadToHeadView';
-import { InstallBanner } from './components/InstallBanner';
+import { InstallModal, shouldShowInstallModal, markInstallModalSeen } from './components/InstallModal';
 import { useTournamentStore } from './store/tournamentStore';
-import { Home as HomeIcon, Play, Clock, Plus } from 'lucide-react';
+import { Home as HomeIcon, Play, Clock, Plus, Info } from 'lucide-react';
 
 type Screen = 'home' | 'setup' | 'play' | 'history' | 'headToHead';
 
@@ -20,8 +20,13 @@ const NAV_ITEMS: { id: Screen; icon: typeof HomeIcon; label: string }[] = [
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [h2hInitialPlayerId, setH2hInitialPlayerId] = useState<string | null>(null);
+  const [showInstallModal, setShowInstallModal] = useState(false);
   const { setActiveTournament, tournaments } = useTournamentStore();
   const showNav = screen !== 'setup' && screen !== 'headToHead';
+
+  const isInstalled =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    !!(navigator as { standalone?: boolean }).standalone;
 
   const allPlayers = useMemo(() => {
     const seen = new Set<string>();
@@ -39,6 +44,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.add('dark');
+    if (shouldShowInstallModal()) setShowInstallModal(true);
   }, []);
 
   return (
@@ -95,8 +101,22 @@ export default function App() {
         </div>
       </div>
 
-      {/* ── Install banner ─────────────────────────────────────────────── */}
-      <InstallBanner />
+      {/* ── Install info icon (browser mode only) ──────────────────────── */}
+      {!isInstalled && showNav && (
+        <button
+          onClick={() => setShowInstallModal(true)}
+          className="fixed top-[calc(env(safe-area-inset-top)+12px)] right-4 z-40 w-8 h-8 flex items-center justify-center rounded-full"
+          style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}
+          aria-label="Install app"
+        >
+          <Info size={16} className="text-ios-l3" />
+        </button>
+      )}
+
+      {/* ── Install modal ──────────────────────────────────────────────── */}
+      {showInstallModal && (
+        <InstallModal onClose={() => { markInstallModalSeen(); setShowInstallModal(false); }} />
+      )}
 
       {/* ── Floating glass tab bar ──────────────────────────────────────── */}
       {showNav && (

@@ -54,8 +54,8 @@ beforeEach(() => {
 describe('Home screen', () => {
   it('renders the app title', () => {
     render(<Home onNewTournament={vi.fn()} onResume={vi.fn()} />);
-    expect(screen.getByText('Padel')).toBeInTheDocument();
-    expect(screen.getByText('Tracker')).toBeInTheDocument();
+    expect(screen.getByText("Let's Play")).toBeInTheDocument();
+    expect(screen.getByText('Americano')).toBeInTheDocument();
   });
 
   it('shows the "New Tournament" button', () => {

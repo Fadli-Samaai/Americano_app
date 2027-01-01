@@ -122,8 +122,8 @@ export function Home({
     <div className="pb-4">
       {/* Large title */}
       <div className="px-4 pt-14 pb-6">
-        <h1 className="text-[34px] font-bold tracking-tight text-ios-l1 leading-none">Padel</h1>
-        <h1 className="text-[34px] font-bold tracking-tight text-ios-l2 leading-none">Tracker</h1>
+        <h1 className="text-[34px] font-bold tracking-tight text-ios-l1 leading-none">Let's Play</h1>
+        <h1 className="text-[34px] font-bold tracking-tight text-ios-l2 leading-none">Americano</h1>
       </div>
 
       {/* New Tournament — glass CTA */}

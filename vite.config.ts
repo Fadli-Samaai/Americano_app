@@ -10,7 +10,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Padel Americano Tracker',
+        name: "Let's Play Americano",
         short_name: 'Americano',
         description: 'Track Padel Americano & Mexicano tournaments',
         theme_color: '#0f172a',
