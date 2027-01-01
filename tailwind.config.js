@@ -8,7 +8,7 @@ export default {
     extend: {
       colors: {
         // Canvas
-        'ios-bg':       '#05070B',
+        'ios-bg':       '#0B0C0E',
         // Glass surfaces (reference values — actual glass uses bg-white/opacity)
         'ios-card':     '#1C1C1E',
         'ios-surface':  '#2C2C2E',
@@ -42,25 +42,25 @@ export default {
           background:       'rgba(255,255,255,0.06)',
           backdropFilter:   'blur(40px) saturate(1.5)',
           WebkitBackdropFilter: 'blur(40px) saturate(1.5)',
-          border:           '1px solid rgba(255,255,255,0.12)',
+          border:           '1px solid rgba(255,255,255,0.14)',
           borderRadius:     '24px',
-          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.22), 0 12px 32px -8px rgba(0,0,0,0.6)',
+          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.22), 0 12px 32px -8px rgba(0,0,0,0.65)',
         },
         '.glass-pill': {
-          background:       'rgba(255,255,255,0.10)',
+          background:       'rgba(255,255,255,0.09)',
           backdropFilter:   'blur(24px) saturate(1.8)',
           WebkitBackdropFilter: 'blur(24px) saturate(1.8)',
           border:           '1px solid rgba(255,255,255,0.18)',
           borderRadius:     '9999px',
-          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.32), 0 8px 20px rgba(0,0,0,0.35)',
+          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.28)',
         },
         '.glass-btn-primary': {
-          background:       'rgba(10,132,255,0.85)',
+          background:       'rgba(10,132,255,0.90)',
           backdropFilter:   'blur(24px) saturate(1.8)',
           WebkitBackdropFilter: 'blur(24px) saturate(1.8)',
-          border:           '1px solid rgba(255,255,255,0.25)',
+          border:           '1px solid rgba(255,255,255,0.30)',
           borderRadius:     '9999px',
-          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.45), 0 8px 24px -4px rgba(10,132,255,0.45)',
+          boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.45), 0 8px 24px -4px rgba(10,132,255,0.5)',
         },
         '.glass-btn-green': {
           background:       'rgba(48,209,88,0.85)',

@@ -190,13 +190,14 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
                 <button
                   onClick={() => completeRound(tournament.id, activeRound.roundNumber)}
                   disabled={!allScored}
-                  className="w-full mt-2 text-white font-semibold py-4 text-[17px] transition-all duration-150 active:scale-[0.97] disabled:opacity-30"
+                  className="w-full mt-2 font-semibold py-4 text-[17px] transition-all duration-150 active:scale-[0.97]"
                   style={
                     allScored
-                      ? { background: 'rgba(10,132,255,0.85)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)',
-                          border: '1px solid rgba(255,255,255,0.25)', borderRadius: '9999px',
-                          boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.45), 0 8px 24px -4px rgba(10,132,255,0.45)' }
-                      : { background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)', borderRadius: '9999px' }
+                      ? { background: 'rgba(10,132,255,0.90)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)',
+                          border: '1px solid rgba(255,255,255,0.30)', borderRadius: '9999px', color: '#fff',
+                          boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.45), 0 8px 24px -4px rgba(10,132,255,0.5)' }
+                      : { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.10)',
+                          borderRadius: '9999px', color: 'rgba(255,255,255,0.35)' }
                   }
                 >
                   {activeRound.roundNumber >= tournament.totalRounds

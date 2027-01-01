@@ -30,9 +30,9 @@ const glassCard: CSSProperties = {
   background: 'rgba(255,255,255,0.06)',
   backdropFilter: 'blur(40px) saturate(1.5)',
   WebkitBackdropFilter: 'blur(40px) saturate(1.5)',
-  border: '1px solid rgba(255,255,255,0.12)',
+  border: '1px solid rgba(255,255,255,0.14)',
   borderRadius: '20px',
-  boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.18), 0 8px 24px -4px rgba(0,0,0,0.5)',
+  boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.22), 0 12px 32px -8px rgba(0,0,0,0.65)',
 };
 
 function SectionLabel({ children }: { children: ReactNode }) {
@@ -55,22 +55,22 @@ function Stepper({ value, min, max, onChange }: {
   value: number; min: number; max: number; onChange: (v: number) => void;
 }) {
   const btnStyle: CSSProperties = {
-    background: 'rgba(10,132,255,0.15)',
-    border: '1px solid rgba(10,132,255,0.25)',
-    boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.20)',
+    background: 'rgba(255,255,255,0.09)',
+    border: '1px solid rgba(255,255,255,0.18)',
+    boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.28)',
     borderRadius: '9999px',
   };
   return (
     <div className="flex items-center gap-3">
       <button
         onClick={() => onChange(Math.max(min, value - 1))}
-        className="w-8 h-8 flex items-center justify-center text-ios-blue font-bold text-lg active:opacity-60 transition-opacity select-none"
+        className="w-8 h-8 flex items-center justify-center text-white font-bold text-lg active:opacity-60 transition-opacity select-none"
         style={btnStyle}
       >−</button>
       <span className="text-[17px] font-semibold text-ios-l1 w-8 text-center font-tabular">{value}</span>
       <button
         onClick={() => onChange(Math.min(max, value + 1))}
-        className="w-8 h-8 flex items-center justify-center text-ios-blue font-bold text-lg active:opacity-60 transition-opacity select-none"
+        className="w-8 h-8 flex items-center justify-center text-white font-bold text-lg active:opacity-60 transition-opacity select-none"
         style={btnStyle}
       >+</button>
     </div>
@@ -145,7 +145,7 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
       <div className="flex items-center px-2 pt-14 pb-2">
         <button
           onClick={step === 0 ? onCancel : () => setStep(s => s - 1)}
-          className="glass-pill flex items-center gap-0.5 px-3 py-2 text-ios-blue active:scale-[0.95] transition-transform duration-150"
+          className="glass-pill flex items-center gap-0.5 px-3 py-2 text-white active:scale-[0.95] transition-transform duration-150"
         >
           <ChevronLeft size={18} strokeWidth={2} />
           <span className="text-[15px] font-medium">{step === 0 ? 'Cancel' : steps[step - 1]}</span>
@@ -154,7 +154,7 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
         <div className="flex-1 flex justify-center gap-1.5">
           {steps.map((_, i) => (
             <div key={i} className={`rounded-full transition-all duration-300 ${
-              i === step ? 'w-4 h-1.5 bg-ios-blue' : i < step ? 'w-1.5 h-1.5 bg-ios-blue/40' : 'w-1.5 h-1.5 bg-white/15'
+              i === step ? 'w-4 h-1.5 bg-ios-blue' : i < step ? 'w-1.5 h-1.5 bg-ios-blue/40' : 'w-1.5 h-1.5 bg-white/20'
             }`} />
           ))}
         </div>
@@ -189,7 +189,7 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
                   <button
                     onClick={() => setState(s => ({ ...s, format: opt.id }))}
                     className="w-full flex items-center justify-between px-4 py-3.5 text-left transition-all duration-150 active:bg-white/[0.04]"
-                    style={state.format === opt.id ? { background: 'rgba(10,132,255,0.10)' } : {}}
+                    style={state.format === opt.id ? { background: 'rgba(10,132,255,0.15)' } : {}}
                   >
                     <div>
                       <p className="font-medium text-ios-l1">{opt.label}</p>
@@ -296,7 +296,7 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
           </div>
 
           <button onClick={addPlayer}
-            className="mx-4 w-[calc(100%-2rem)] flex items-center gap-2 px-4 py-3.5 text-ios-blue active:opacity-60 transition-opacity"
+            className="mx-4 w-[calc(100%-2rem)] flex items-center gap-2 px-4 py-3.5 text-white active:opacity-60 transition-opacity"
             style={glassCard}
           >
             <Plus size={18} strokeWidth={2} />
@@ -420,8 +420,18 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
       {/* Sticky bottom action */}
       <div className="px-4 pb-10 pt-2 shrink-0">
         {step < steps.length - 1 ? (
-          <button onClick={() => setStep(s => s + 1)} disabled={!canNext()}
-            className="glass-btn-primary w-full disabled:opacity-30 text-white font-semibold py-4 flex items-center justify-center gap-2 text-[17px] transition-all duration-150 active:scale-[0.97]"
+          <button
+            onClick={() => setStep(s => s + 1)}
+            disabled={!canNext()}
+            className="w-full font-semibold py-4 flex items-center justify-center gap-2 text-[17px] transition-all duration-150 active:scale-[0.97]"
+            style={canNext()
+              ? { background: 'rgba(10,132,255,0.90)', backdropFilter: 'blur(24px) saturate(1.8)',
+                  WebkitBackdropFilter: 'blur(24px) saturate(1.8)', border: '1px solid rgba(255,255,255,0.30)',
+                  borderRadius: '9999px', color: '#fff',
+                  boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.45), 0 8px 24px -4px rgba(10,132,255,0.5)' }
+              : { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.10)',
+                  borderRadius: '9999px', color: 'rgba(255,255,255,0.35)' }
+            }
           >
             Continue <ChevronRight size={18} strokeWidth={2} />
           </button>

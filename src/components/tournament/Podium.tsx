@@ -27,7 +27,7 @@ export function Podium({ tournament, onClose }: { tournament: Tournament; onClos
       <div className="px-2 pt-14 pb-2">
         <button
           onClick={onClose}
-          className="glass-pill flex items-center gap-0.5 px-3 py-2 text-ios-blue active:scale-[0.95] transition-transform duration-150"
+          className="glass-pill flex items-center gap-0.5 px-3 py-2 text-white active:scale-[0.95] transition-transform duration-150"
         >
           <ChevronLeft size={18} strokeWidth={2} />
           <span className="text-[15px] font-medium">Home</span>

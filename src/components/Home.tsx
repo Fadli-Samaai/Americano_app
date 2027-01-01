@@ -151,8 +151,8 @@ export function Home({
             <div
               className="w-16 h-16 rounded-full flex items-center justify-center text-2xl mx-auto mb-4"
               style={{
-                background: 'rgba(10,132,255,0.15)',
-                border:     '1px solid rgba(10,132,255,0.25)',
+                background: 'rgba(255,255,255,0.10)',
+                border:     '1px solid rgba(255,255,255,0.18)',
                 boxShadow:  'inset 0 1px 0 0 rgba(255,255,255,0.20)',
               }}
             >

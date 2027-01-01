@@ -81,7 +81,7 @@ export function ScoreInput({ tournament, roundNum, match, onClose }: {
           <p className="text-xs font-semibold text-ios-l2 uppercase tracking-wider">
             Court {match.courtNumber}
           </p>
-          <button onClick={onClose} className="text-ios-blue text-[15px] font-medium active:opacity-60">
+          <button onClick={onClose} className="text-white text-[15px] font-medium active:opacity-60">
             Cancel
           </button>
         </div>

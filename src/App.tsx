@@ -26,22 +26,12 @@ export default function App() {
 
   return (
     <>
-      {/* ── Ambient canvas orbs ─────────────────────────────────────────── */}
+      {/* ── Ambient canvas sheen ────────────────────────────────────────── */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        {/* Court blue — top right */}
+        {/* Neutral-white radial sheen — top center */}
         <div
-          className="absolute -top-40 -right-40 w-[480px] h-[480px] rounded-full"
-          style={{ background: 'rgba(10,132,255,0.16)', filter: 'blur(120px)' }}
-        />
-        {/* Indigo — left center */}
-        <div
-          className="absolute top-1/3 -left-48 w-[400px] h-[400px] rounded-full"
-          style={{ background: 'rgba(94,92,230,0.12)', filter: 'blur(120px)' }}
-        />
-        {/* Green — bottom */}
-        <div
-          className="absolute -bottom-24 right-1/4 w-[360px] h-[360px] rounded-full"
-          style={{ background: 'rgba(48,209,88,0.08)', filter: 'blur(120px)' }}
+          className="absolute -top-60 left-1/2 -translate-x-1/2 w-[600px] h-[480px] rounded-full"
+          style={{ background: 'rgba(255,255,255,0.04)', filter: 'blur(100px)' }}
         />
       </div>
 
