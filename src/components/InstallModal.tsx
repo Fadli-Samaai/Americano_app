@@ -37,72 +37,63 @@ export function InstallModal({ onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center"
-      style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
+      className="fixed inset-0 z-[60] flex items-center justify-center p-5"
+      style={{ background: 'rgba(0,0,0,0.60)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
       onClick={close}
     >
       <div
-        className="glass-card w-full max-w-lg rounded-t-3xl px-5 pt-5 pb-10 mx-0"
+        className="glass-card w-full max-w-[340px] rounded-[24px] p-5 relative"
         style={{ backdropFilter: 'blur(40px)', WebkitBackdropFilter: 'blur(40px)' }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Handle + close */}
-        <div className="flex items-center justify-between mb-5">
-          <div className="w-8 h-1 rounded-full mx-auto" style={{ background: 'rgba(255,255,255,0.25)' }} />
-          <button
-            onClick={close}
-            className="absolute right-5 top-5 w-7 h-7 flex items-center justify-center rounded-full"
-            style={{ background: 'rgba(255,255,255,0.10)' }}
-            aria-label="Close"
-          >
-            <X size={14} className="text-ios-l2" />
-          </button>
-        </div>
+        {/* Close button */}
+        <button
+          onClick={close}
+          className="absolute top-4 right-4 w-7 h-7 flex items-center justify-center rounded-full"
+          style={{ background: 'rgba(255,255,255,0.10)' }}
+          aria-label="Close"
+        >
+          <X size={14} className="text-ios-l2" />
+        </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-2">
+        <div className="flex items-center gap-3 mb-3 pr-8">
           <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
             style={{ background: 'rgba(10,132,255,0.18)', border: '1px solid rgba(10,132,255,0.35)' }}
           >
-            <Download size={22} className="text-ios-blue" />
+            <Download size={18} className="text-ios-blue" />
           </div>
           <div>
-            <p className="text-white font-bold text-lg leading-tight">Add to Home Screen</p>
-            <p className="text-ios-l3 text-sm">Keep your tournaments safe</p>
+            <p className="text-white font-bold text-base leading-tight">Add to Home Screen</p>
+            <p className="text-ios-l3 text-xs mt-0.5">Saves your data on your device so you won't lose it.</p>
           </div>
         </div>
 
-        <p className="text-ios-l3 text-sm mb-6 leading-relaxed">
-          Installing saves your data as app storage — it won't be lost when you clear your browser cache.
-        </p>
-
         {/* Steps */}
-        <div className="space-y-3">
+        <div className="space-y-2.5 mt-4">
           {ios ? (
             <>
-              <Step n={1} icon={<Share size={16} className="text-ios-blue" />}>
-                Tap the <span className="text-ios-l1 font-semibold">Share</span> button at the bottom of your Safari browser
+              <Step n={1} icon={<Share size={14} className="text-ios-blue" />}>
+                Tap the <span className="text-ios-l1 font-semibold">Share</span> button in Safari
               </Step>
-              <Step n={2} icon={<PlusSquare size={16} className="text-ios-blue" />}>
-                Scroll down and tap{' '}
-                <span className="text-ios-l1 font-semibold">Add to Home Screen</span>
+              <Step n={2} icon={<PlusSquare size={14} className="text-ios-blue" />}>
+                Tap <span className="text-ios-l1 font-semibold">Add to Home Screen</span>
               </Step>
-              <Step n={3} icon={<Download size={16} className="text-ios-blue" />}>
-                Tap <span className="text-ios-l1 font-semibold">Add</span> in the top right — done!
+              <Step n={3} icon={<Download size={14} className="text-ios-blue" />}>
+                Tap <span className="text-ios-l1 font-semibold">Add</span> in the top right
               </Step>
             </>
           ) : (
             <>
-              <Step n={1} icon={<MoreVertical size={16} className="text-ios-blue" />}>
-                Tap the <span className="text-ios-l1 font-semibold">three-dot menu</span> (⋮) in the top right of Chrome
+              <Step n={1} icon={<MoreVertical size={14} className="text-ios-blue" />}>
+                Tap the <span className="text-ios-l1 font-semibold">menu (⋮)</span> in Chrome
               </Step>
-              <Step n={2} icon={<Download size={16} className="text-ios-blue" />}>
-                Tap <span className="text-ios-l1 font-semibold">Add to Home screen</span> or{' '}
-                <span className="text-ios-l1 font-semibold">Install app</span>
+              <Step n={2} icon={<Download size={14} className="text-ios-blue" />}>
+                Tap <span className="text-ios-l1 font-semibold">Add to Home screen</span>
               </Step>
-              <Step n={3} icon={<PlusSquare size={16} className="text-ios-blue" />}>
-                Tap <span className="text-ios-l1 font-semibold">Install</span> — the app icon will appear on your home screen
+              <Step n={3} icon={<PlusSquare size={14} className="text-ios-blue" />}>
+                Tap <span className="text-ios-l1 font-semibold">Install</span>
               </Step>
             </>
           )}
@@ -111,7 +102,7 @@ export function InstallModal({ onClose }: Props) {
         {/* Dismiss */}
         <button
           onClick={close}
-          className="mt-6 w-full py-3 rounded-2xl text-ios-l2 text-sm font-medium"
+          className="mt-5 w-full py-2.5 rounded-2xl text-ios-l2 text-sm font-medium"
           style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.10)' }}
         >
           Maybe later
@@ -123,16 +114,16 @@ export function InstallModal({ onClose }: Props) {
 
 function Step({ n, icon, children }: { n: number; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-center gap-2.5">
       <div
-        className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-ios-blue"
+        className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold text-ios-blue"
         style={{ background: 'rgba(10,132,255,0.15)', border: '1px solid rgba(10,132,255,0.25)' }}
       >
         {n}
       </div>
-      <div className="flex items-center gap-2 flex-1 pt-1">
+      <div className="flex items-center gap-1.5 flex-1">
         {icon}
-        <p className="text-ios-l2 text-sm leading-snug">{children}</p>
+        <p className="text-ios-l2 text-xs leading-snug">{children}</p>
       </div>
     </div>
   );
