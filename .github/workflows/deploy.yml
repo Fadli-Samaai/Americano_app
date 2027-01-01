@@ -30,6 +30,8 @@ jobs:
 
       - run: npm ci
 
+      - run: npx vitest run
+
       - run: npm run build
         env:
           GITHUB_ACTIONS: true
