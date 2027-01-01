@@ -47,15 +47,15 @@ export function InstallModal({ installPrompt, onClose }: Props) {
       await installPrompt.prompt();
       const { outcome } = await installPrompt.userChoice;
       if (outcome === 'accepted') { onClose(); return; }
-    } else if (navigator.share) {
-      // iOS Safari / Samsung — open the system share sheet
+    } else if (ios && navigator.share) {
+      // iOS Safari — share sheet includes "Add to Home Screen"
       try {
         await navigator.share({ title: "Let's Play Americano", url: window.location.href });
       } catch {
-        // user cancelled — keep modal open so they can follow the steps
+        // user cancelled — keep modal open
       }
     }
-    // No action taken: keep modal open so the steps remain visible
+    // Android without prompt: keep modal open so the steps remain visible
   }
 
   return (
