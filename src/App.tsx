@@ -91,54 +91,58 @@ export default function App() {
         />
       </div>
 
-      {/* ── App viewport ────────────────────────────────────────────────── */}
-      <div className="h-full max-w-lg mx-auto flex flex-col">
-        <div className={`flex-1 overflow-y-auto ${showNav ? 'pb-nav' : ''}`}>
-          {screen === 'home' && (
-            <Home
-              onNewTournament={() => setScreen('setup')}
-              onResume={() => setScreen('play')}
-              onInstallInfo={!isInstalled ? () => setShowInstallModal(true) : undefined}
-            />
-          )}
-          {screen === 'setup' && (
-            <TournamentSetup
-              onStart={() => setScreen('play')}
-              onCancel={() => setScreen('home')}
-            />
-          )}
-          {screen === 'play' && (
-            <ActiveTournament
-              onEnd={() => {
-                setActiveTournament(null);
-                setScreen('home');
-              }}
-              onHeadToHead={(id) => {
-                setH2hInitialPlayerId(id);
-                setScreen('headToHead');
-              }}
-            />
-          )}
-          {screen === 'history' && (
-            <HistoryScreen
-              onHeadToHead={() => setScreen('headToHead')}
-            />
-          )}
-          {screen === 'headToHead' && (
-            <HeadToHeadView
-              tournaments={tournaments}
-              allPlayers={allPlayers}
-              initialPlayerAId={h2hInitialPlayerId ?? undefined}
-              onClose={() => setScreen('home')}
-            />
-          )}
-          {screen === 'tv' && (
-            tvCode
-              ? <TVDisplay code={tvCode} onBack={() => { setTvCode(null); setScreen('home'); }} />
-              : <TVCodeEntry onJoin={(c) => { setTvCode(c); window.location.hash = `tv/${c}`; }} onBack={() => setScreen('home')} />
-          )}
+      {/* ── TV route — full viewport, bypasses mobile shell ─────────────── */}
+      {screen === 'tv' && (
+        tvCode
+          ? <TVDisplay code={tvCode} onBack={() => { setTvCode(null); setScreen('home'); }} />
+          : <TVCodeEntry onJoin={(c) => { setTvCode(c); window.location.hash = `tv/${c}`; }} onBack={() => setScreen('home')} />
+      )}
+
+      {/* ── Mobile shell ─────────────────────────────────────────────────── */}
+      {screen !== 'tv' && (
+        <div className="h-full max-w-lg mx-auto flex flex-col">
+          <div className={`flex-1 overflow-y-auto ${showNav ? 'pb-nav' : ''}`}>
+            {screen === 'home' && (
+              <Home
+                onNewTournament={() => setScreen('setup')}
+                onResume={() => setScreen('play')}
+                onInstallInfo={!isInstalled ? () => setShowInstallModal(true) : undefined}
+              />
+            )}
+            {screen === 'setup' && (
+              <TournamentSetup
+                onStart={() => setScreen('play')}
+                onCancel={() => setScreen('home')}
+              />
+            )}
+            {screen === 'play' && (
+              <ActiveTournament
+                onEnd={() => {
+                  setActiveTournament(null);
+                  setScreen('home');
+                }}
+                onHeadToHead={(id) => {
+                  setH2hInitialPlayerId(id);
+                  setScreen('headToHead');
+                }}
+              />
+            )}
+            {screen === 'history' && (
+              <HistoryScreen
+                onHeadToHead={() => setScreen('headToHead')}
+              />
+            )}
+            {screen === 'headToHead' && (
+              <HeadToHeadView
+                tournaments={tournaments}
+                allPlayers={allPlayers}
+                initialPlayerAId={h2hInitialPlayerId ?? undefined}
+                onClose={() => setScreen('home')}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── Install modal ──────────────────────────────────────────────── */}
       {showInstallModal && (

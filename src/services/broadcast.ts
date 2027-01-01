@@ -29,6 +29,7 @@ export interface BroadcastPayload {
   players: Tournament['players'];
   status: Tournament['status'];
   timerEndsAt: string | null;
+  roundDurationSec: number;
   updatedAt: string;
 }
 
@@ -43,6 +44,7 @@ export function buildPayload(t: Tournament, timerEndsAt: string | null = null): 
     players: t.players,
     status: t.status,
     timerEndsAt,
+    roundDurationSec: t.scoringMode === 'timed' ? (t.roundDurationSec ?? 0) : 0,
     updatedAt: new Date().toISOString(),
   };
 }
