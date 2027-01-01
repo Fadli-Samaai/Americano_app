@@ -4,16 +4,29 @@
 
 @layer base {
   html {
+    background-color: #000000;
     -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
       system-ui, sans-serif;
   }
 
   body {
-    background-color: #0B0C0E;
+    background-color: #000000;
     color: #ffffff;
     overscroll-behavior: none;
     -webkit-font-smoothing: antialiased;
+  }
+
+  #root {
+    background-color: #000000;
+  }
+
+  input, textarea, [contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   /* Hide scrollbars */
