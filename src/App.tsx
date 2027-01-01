@@ -4,6 +4,7 @@ import { TournamentSetup } from './components/setup/TournamentSetup';
 import { ActiveTournament } from './components/tournament/ActiveTournament';
 import { HistoryScreen } from './components/HistoryScreen';
 import { HeadToHeadView } from './components/HeadToHeadView';
+import { InstallBanner } from './components/InstallBanner';
 import { useTournamentStore } from './store/tournamentStore';
 import { Home as HomeIcon, Play, Clock, Plus } from 'lucide-react';
 
@@ -93,6 +94,9 @@ export default function App() {
           )}
         </div>
       </div>
+
+      {/* ── Install banner ─────────────────────────────────────────────── */}
+      <InstallBanner />
 
       {/* ── Floating glass tab bar ──────────────────────────────────────── */}
       {showNav && (

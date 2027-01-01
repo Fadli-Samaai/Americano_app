@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { get, set, del } from 'idb-keyval';
 import type { Tournament, Round } from '../types';
 import {
   generateAmericanoSchedule,
@@ -192,6 +193,13 @@ export const useTournamentStore = create<TournamentStore>()(
         return tournaments.find(t => t.id === activeTournamentId);
       },
     }),
-    { name: 'americano-storage' }
+    {
+      name: 'americano-storage',
+      storage: createJSONStorage(() => ({
+        getItem: (name) => get<string>(name).then(v => v ?? null),
+        setItem: (name, value) => set(name, value),
+        removeItem: (name) => del(name),
+      })),
+    }
   )
 );
