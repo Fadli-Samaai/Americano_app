@@ -5,9 +5,12 @@ import {
   generateAmericanoSchedule,
   generateMixedSchedule,
   generateMexicanoRound,
+  generateRound,
   createMatrix,
   updateMatrix,
+  BalanceOptions,
 } from '../engine/scheduler';
+import { isMixedGenderPool } from '../engine/levels';
 import { computeStandings } from '../engine/standings';
 
 interface TournamentStore {
@@ -47,11 +50,24 @@ export const useTournamentStore = create<TournamentStore>()(
         set(s => ({
           tournaments: s.tournaments.map(t => {
             if (t.id !== id) return t;
+
+            const shouldBalance =
+              t.balanceByLevel &&
+              (t.format === 'mexicano' || (t.players.length >= 8 && t.courtsCount >= 2));
+
+            const balanceOpts: BalanceOptions | undefined = shouldBalance
+              ? {
+                  genderOffset: t.genderOffset ?? 0.5,
+                  playersById: new Map(t.players.map(p => [p.id, p])),
+                  isMixedGenderPool: isMixedGenderPool(t.players),
+                }
+              : undefined;
+
             let rounds: Round[] = [];
             if (t.format === 'mixed') {
-              rounds = generateMixedSchedule(t.players, t.courtsCount, t.totalRounds);
+              rounds = generateMixedSchedule(t.players, t.courtsCount, t.totalRounds, balanceOpts);
             } else if (t.format === 'americano' || t.format === 'team') {
-              rounds = generateAmericanoSchedule(t.players, t.courtsCount, t.totalRounds);
+              rounds = generateAmericanoSchedule(t.players, t.courtsCount, t.totalRounds, generateRound, balanceOpts);
             } else {
               const partnerMatrix = createMatrix(t.players.map(p => p.id));
               const opponentMatrix = createMatrix(t.players.map(p => p.id));
@@ -60,7 +76,8 @@ export const useTournamentStore = create<TournamentStore>()(
               const r1 = generateMexicanoRound(
                 1, t.players, t.courtsCount,
                 t.players.map(p => ({ playerId: p.id, totalPoints: 0 })),
-                t.mexicanoPairingRule, partnerMatrix, opponentMatrix, restingTracker
+                t.mexicanoPairingRule, partnerMatrix, opponentMatrix, restingTracker,
+                balanceOpts
               );
               rounds = [{ ...r1, status: 'active' }];
             }
@@ -123,10 +140,23 @@ export const useTournamentStore = create<TournamentStore>()(
                   }
                 }
               }
+
+              const shouldBalance =
+                t.balanceByLevel &&
+                (t.format === 'mexicano' || (t.players.length >= 8 && t.courtsCount >= 2));
+              const balanceOpts: BalanceOptions | undefined = shouldBalance
+                ? {
+                    genderOffset: t.genderOffset ?? 0.5,
+                    playersById: new Map(t.players.map(p => [p.id, p])),
+                    isMixedGenderPool: isMixedGenderPool(t.players),
+                  }
+                : undefined;
+
               const nextRound = generateMexicanoRound(
                 roundNum + 1, t.players, t.courtsCount,
                 standings.map(st => ({ playerId: st.playerId, totalPoints: st.totalPoints })),
-                t.mexicanoPairingRule, partnerMatrix, opponentMatrix, restingTracker
+                t.mexicanoPairingRule, partnerMatrix, opponentMatrix, restingTracker,
+                balanceOpts
               );
               rounds = [...rounds, { ...nextRound, status: 'active' }];
             } else if (t.format !== 'mexicano') {
