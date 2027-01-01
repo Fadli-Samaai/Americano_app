@@ -12,7 +12,7 @@ interface Props {
 
 const RANK_COLORS: Record<number, string> = {
   1: '#FFD60A',
-  2: '#8E8E93',
+  2: '#C0C0C0',
   3: '#C8703A',
 };
 
@@ -30,6 +30,53 @@ function getPlayerRoundScores(playerId: string, rounds: BroadcastPayload['rounds
     }
   }
   return scores;
+}
+
+// ── Helper: point differentials (scored - conceded) ──────────────
+function computePointDiffs(
+  rounds: BroadcastPayload['rounds'],
+  players: BroadcastPayload['players'],
+): Record<string, number> {
+  const scored: Record<string, number> = {};
+  const conceded: Record<string, number> = {};
+  for (const p of players) { scored[p.id] = 0; conceded[p.id] = 0; }
+  for (const round of rounds) {
+    for (const match of round.matches) {
+      if (match.scoreA === null || match.scoreB === null) continue;
+      for (const id of match.teamA) {
+        scored[id] = (scored[id] ?? 0) + match.scoreA;
+        conceded[id] = (conceded[id] ?? 0) + match.scoreB;
+      }
+      for (const id of match.teamB) {
+        scored[id] = (scored[id] ?? 0) + match.scoreB;
+        conceded[id] = (conceded[id] ?? 0) + match.scoreA;
+      }
+    }
+  }
+  const diffs: Record<string, number> = {};
+  for (const p of players) diffs[p.id] = (scored[p.id] ?? 0) - (conceded[p.id] ?? 0);
+  return diffs;
+}
+
+// ── Helper: find the match with the highest combined score ────────
+function findHighestMatch(rounds: BroadcastPayload['rounds']): {
+  roundNum: number; courtNumber: number;
+  scoreA: number; scoreB: number;
+  teamA: string[]; teamB: string[];
+} | null {
+  let best: { roundNum: number; courtNumber: number; scoreA: number; scoreB: number; teamA: string[]; teamB: string[] } | null = null;
+  let bestTotal = -1;
+  for (const round of rounds) {
+    for (const match of round.matches) {
+      if (match.scoreA === null || match.scoreB === null) continue;
+      const total = match.scoreA + match.scoreB;
+      if (total > bestTotal) {
+        bestTotal = total;
+        best = { roundNum: round.roundNumber, courtNumber: match.courtNumber, scoreA: match.scoreA, scoreB: match.scoreB, teamA: match.teamA, teamB: match.teamB };
+      }
+    }
+  }
+  return best;
 }
 
 // ── Sparkline ────────────────────────────────────────────────────
@@ -52,10 +99,10 @@ function Sparkline({ scores, color = '#0A84FF' }: { scores: number[]; color?: st
   );
 }
 
-// ── Multi-line cumulative performance chart ───────────────────────
+// ── TV-scale cumulative performance chart ─────────────────────────
 type StandingEntry = BroadcastPayload['standings'][number];
 
-function PerformanceChart({
+function TVPerformanceChart({
   rounds, players, standings,
 }: {
   rounds: BroadcastPayload['rounds'];
@@ -66,13 +113,13 @@ function PerformanceChart({
   if (scoredRounds.length < 2) {
     return (
       <div className="flex items-center justify-center h-full">
-        <p className="text-zinc-600 text-sm">Not enough rounds to chart</p>
+        <p style={{ color: 'rgba(255,255,255,0.25)', fontSize: '13px' }}>Not enough rounds to chart</p>
       </div>
     );
   }
 
-  const W = 500, H = 180;
-  const PL = 32, PR = 80, PT = 12, PB = 28;
+  const W = 620, H = 200;
+  const PL = 36, PR = 96, PT = 14, PB = 40;
   const cW = W - PL - PR, cH = H - PT - PB;
 
   const series = (standings as StandingEntry[]).slice(0, 10).map(s => {
@@ -107,20 +154,20 @@ function PerformanceChart({
           <line
             x1={PL} y1={PT + cH * (1 - t)}
             x2={W - PR} y2={PT + cH * (1 - t)}
-            stroke="rgba(255,255,255,0.05)" strokeWidth="1"
+            stroke="rgba(255,255,255,0.06)" strokeWidth="1"
           />
-          <text x={PL - 4} y={PT + cH * (1 - t) + 3.5}
-            textAnchor="end" fontSize="8" fill="rgba(255,255,255,0.22)">
+          <text x={PL - 6} y={PT + cH * (1 - t) + 4}
+            textAnchor="end" fontSize="10" fill="rgba(255,255,255,0.22)">
             {Math.round(maxPts * t)}
           </text>
         </g>
       ))}
 
-      {/* X axis labels */}
-      {scoredRounds.map((_, i) => (
-        <text key={i} x={toX(i)} y={H - 6}
-          textAnchor="middle" fontSize="8" fill="rgba(255,255,255,0.28)">
-          R{i + 1}
+      {/* X-axis labels: "Round N" */}
+      {scoredRounds.map((r, i) => (
+        <text key={i} x={toX(i)} y={H - 8}
+          textAnchor="middle" fontSize="10" fill="rgba(255,255,255,0.32)">
+          Round {r.roundNumber}
         </text>
       ))}
 
@@ -139,12 +186,12 @@ function PerformanceChart({
               strokeWidth={isTop ? 2.5 : 1.5}
               strokeLinecap="round"
               strokeLinejoin="round"
-              opacity={isTop ? 1 : 0.4}
+              opacity={isTop ? 1 : 0.38}
             />
-            <circle cx={lastX} cy={lastY} r={isTop ? 3 : 2}
+            <circle cx={lastX} cy={lastY} r={isTop ? 3.5 : 2.5}
               fill={s.color} opacity={isTop ? 1 : 0.5} />
-            <text x={lastX + 5} y={lastY + 3.5}
-              fontSize={isTop ? 9 : 8} fill={s.color}
+            <text x={lastX + 6} y={lastY + 4}
+              fontSize={isTop ? 11 : 9} fill={s.color}
               opacity={isTop ? 1 : 0.5}>
               {s.name}
             </text>
@@ -154,6 +201,22 @@ function PerformanceChart({
     </svg>
   );
 }
+
+// ── Confetti particles (static decorative SVG) ────────────────────
+const CONFETTI: Array<{ x: string; y: string; w: number; h: number; rot: number; color: string; shape: 'rect' | 'circle' }> = [
+  { x: '8%',  y: '12%', w: 10, h: 5,  rot: -25, color: '#FFD60A', shape: 'rect' },
+  { x: '15%', y: '6%',  w: 7,  h: 7,  rot: 0,   color: '#0A84FF', shape: 'circle' },
+  { x: '22%', y: '18%', w: 12, h: 4,  rot: 40,  color: '#30D158', shape: 'rect' },
+  { x: '4%',  y: '35%', w: 8,  h: 8,  rot: 0,   color: '#FF375F', shape: 'circle' },
+  { x: '30%', y: '9%',  w: 9,  h: 4,  rot: -15, color: '#FFD60A', shape: 'rect' },
+  { x: '40%', y: '5%',  w: 6,  h: 6,  rot: 0,   color: '#BF5AF2', shape: 'circle' },
+  { x: '12%', y: '55%', w: 10, h: 4,  rot: 60,  color: '#FF9F0A', shape: 'rect' },
+  { x: '45%', y: '14%', w: 8,  h: 3,  rot: 20,  color: '#0A84FF', shape: 'rect' },
+  { x: '3%',  y: '70%', w: 7,  h: 7,  rot: 0,   color: '#FFD60A', shape: 'circle' },
+  { x: '35%', y: '75%', w: 11, h: 4,  rot: -35, color: '#30D158', shape: 'rect' },
+  { x: '20%', y: '85%', w: 6,  h: 6,  rot: 0,   color: '#FF375F', shape: 'circle' },
+  { x: '48%', y: '80%', w: 9,  h: 3,  rot: 55,  color: '#FFD60A', shape: 'rect' },
+];
 
 // ── Main component ───────────────────────────────────────────────
 export function TVDisplay({ code, onBack }: Props) {
@@ -259,100 +322,350 @@ export function TVDisplay({ code, onBack }: Props) {
     ? 'drop-shadow-[0_0_45px_rgba(255,159,10,0.40)]'
     : 'drop-shadow-[0_0_45px_rgba(255,255,255,0.22)]';
 
-  // ── COMPLETED: full-screen podium + chart ───────────────────────
+  // ── COMPLETED: full-screen widescreen scoreboard ────────────────
   if (payload.status === 'completed') {
-    return (
-      <div className="bg-black text-white w-screen h-[100dvh] flex flex-col overflow-hidden">
+    const pointDiffs = computePointDiffs(payload.rounds, payload.players);
+    const highestMatch = findHighestMatch(payload.rounds);
 
-        {/* Header */}
+    const top1 = payload.standings[0] ?? null;
+    const top2 = payload.standings[1] ?? null;
+    const top3 = payload.standings[2] ?? null;
+
+    // Best point differential (among all players)
+    const bestDiffEntry = [...payload.standings].sort(
+      (a, b) => (pointDiffs[b.playerId] ?? 0) - (pointDiffs[a.playerId] ?? 0)
+    )[0] ?? null;
+
+    const podiumItems: Array<{ entry: typeof top1; rank: 1 | 2 | 3; medal: string; platformH: string }> = [
+      { entry: top2, rank: 2, medal: '🥈', platformH: '80px' },
+      { entry: top1, rank: 1, medal: '🥇', platformH: '116px' },
+      { entry: top3, rank: 3, medal: '🥉', platformH: '56px' },
+    ];
+
+    return (
+      <div
+        className="text-white w-screen h-[100dvh] flex flex-col overflow-hidden"
+        style={{ background: '#06080C' }}
+      >
+        {/* ── Top bar ─────────────────────────────────────────────── */}
         <div
-          className="shrink-0 px-6 py-3 flex items-center justify-between"
-          style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', minHeight: '60px' }}
+          className="shrink-0 px-8 flex items-center justify-between"
+          style={{
+            height: '64px',
+            borderBottom: '1px solid rgba(255,255,255,0.09)',
+            background: 'rgba(255,255,255,0.03)',
+          }}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="text-xl font-bold truncate">{payload.tournamentName}</span>
-            <span className="glass-pill px-3 py-1 text-xs font-medium text-ios-l2 capitalize shrink-0">
+          {/* Left: name + format */}
+          <div className="flex items-center gap-3 min-w-0" style={{ flex: '1' }}>
+            <span className="text-[22px] font-bold truncate">{payload.tournamentName}</span>
+            <span
+              className="shrink-0 px-3 py-1 rounded-full text-xs font-semibold capitalize"
+              style={{
+                background: 'rgba(255,255,255,0.08)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                color: 'rgba(255,255,255,0.55)',
+              }}
+            >
               {payload.format}
             </span>
           </div>
-          <div
-            className="shrink-0 px-4 py-1.5 rounded-full"
-            style={{ background: 'rgba(255,214,10,0.12)', border: '1px solid rgba(255,214,10,0.28)' }}
-          >
-            <span className="text-xs font-bold text-yellow-400 tracking-widest">TOURNAMENT COMPLETE</span>
+
+          {/* Center: gold badge */}
+          <div className="flex flex-col items-center shrink-0 px-8">
+            <div
+              className="flex items-center gap-2 px-5 py-1.5 rounded-full"
+              style={{
+                background: 'rgba(255,214,10,0.12)',
+                border: '1px solid rgba(255,214,10,0.30)',
+                boxShadow: '0 0 32px rgba(255,214,10,0.12)',
+              }}
+            >
+              <span style={{ fontSize: '15px' }}>🏆</span>
+              <span className="text-sm font-black tracking-[0.18em]" style={{ color: '#FFD60A' }}>
+                TOURNAMENT COMPLETE
+              </span>
+            </div>
+            <span className="text-[10px] font-semibold tracking-widest mt-1" style={{ color: 'rgba(255,255,255,0.28)' }}>
+              {payload.totalRounds} ROUNDS · {payload.players.length} PLAYERS · FINAL SCOREBOARD
+            </span>
           </div>
-          <button
-            onClick={onBack}
-            className="glass-pill w-9 h-9 flex items-center justify-center text-ios-l2 shrink-0"
-          >
-            <X size={16} />
-          </button>
+
+          {/* Right: close */}
+          <div className="flex justify-end" style={{ flex: '1' }}>
+            <button
+              onClick={onBack}
+              className="flex items-center justify-center rounded-full"
+              style={{
+                width: '38px', height: '38px',
+                background: 'rgba(255,255,255,0.07)',
+                border: '1px solid rgba(255,255,255,0.12)',
+                color: 'rgba(255,255,255,0.5)',
+              }}
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
-        {/* Body: podium left, chart right */}
+        {/* ── Body ────────────────────────────────────────────────── */}
         <div
           className="flex-1 overflow-hidden"
           style={{ display: 'grid', gridTemplateColumns: '5fr 7fr' }}
         >
-          {/* Left: Top 3 podium */}
+          {/* ── Left: Podium + Awards ──────────────────────────────── */}
           <div
-            className="flex flex-col justify-center gap-4 p-8 overflow-y-auto"
-            style={{ borderRight: '1px solid rgba(255,255,255,0.06)' }}
+            className="relative flex flex-col overflow-hidden"
+            style={{ borderRight: '1px solid rgba(255,255,255,0.07)' }}
           >
-            <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider shrink-0">Final Standings</p>
-
-            {payload.standings.slice(0, 3).map((s, i) => {
-              const rank = i + 1;
-              const rankColor = RANK_COLORS[rank] ?? '#FFFFFF';
-              const player = payload.players.find(p => p.id === s.playerId);
-              const name = player?.name ?? s.playerId;
-              const gamesPlayed = s.wins + s.draws + s.losses;
-              const avg = gamesPlayed > 0 ? (s.totalPoints / gamesPlayed).toFixed(1) : '—';
-              const roundScores = getPlayerRoundScores(s.playerId, payload.rounds);
-              const sparkColor = pColor(s.playerId);
-              return (
+            {/* Confetti */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden">
+              {CONFETTI.map((c, i) => (
                 <div
-                  key={s.playerId}
-                  className="rounded-2xl p-5 shrink-0"
-                  style={{ background: `${rankColor}0D`, border: `1px solid ${rankColor}30` }}
+                  key={i}
+                  className="absolute"
+                  style={{
+                    left: c.x, top: c.y,
+                    transform: `rotate(${c.rot}deg)`,
+                    opacity: 0.55,
+                  }}
                 >
-                  <div className="flex items-center gap-4">
-                    <span className="text-3xl shrink-0">{rank === 1 ? '🥇' : rank === 2 ? '🥈' : '🥉'}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xl font-bold text-white truncate">{name}</p>
-                      <p className="text-xs text-zinc-500 mt-0.5">
-                        {s.wins}W · {s.draws}D · {s.losses}L · avg {avg} pts/game
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-3xl font-bold tabular-nums" style={{ color: rankColor }}>
-                        {s.totalPoints}
-                      </p>
-                      <p className="text-xs text-zinc-600">pts</p>
-                    </div>
-                  </div>
-                  {roundScores.length >= 2 && (
-                    <div
-                      className="mt-3 pt-3 flex items-center gap-2"
-                      style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
-                    >
-                      <span className="text-[10px] text-zinc-600 uppercase tracking-wider">per round</span>
-                      <Sparkline scores={roundScores} color={sparkColor} />
-                    </div>
-                  )}
+                  {c.shape === 'circle'
+                    ? <div style={{ width: c.w, height: c.h, borderRadius: '50%', background: c.color }} />
+                    : <div style={{ width: c.w, height: c.h, background: c.color, borderRadius: '2px' }} />
+                  }
                 </div>
-              );
-            })}
+              ))}
+            </div>
+
+            {/* Podium */}
+            <div className="flex-1 flex flex-col items-center justify-end px-8 pb-4 pt-8 relative z-10">
+              <div className="flex items-end justify-center gap-3 w-full max-w-sm">
+                {podiumItems.map(({ entry, rank, medal, platformH }) => {
+                  if (!entry) return null;
+                  const rankColor = RANK_COLORS[rank];
+                  const playerName = payload.players.find(p => p.id === entry.playerId)?.name ?? entry.playerId;
+                  const diff = pointDiffs[entry.playerId] ?? 0;
+                  return (
+                    <div key={entry.playerId} className="flex flex-col items-center" style={{ flex: rank === 1 ? '1.2' : '1' }}>
+                      {/* Name + medal above platform */}
+                      <div className="flex flex-col items-center mb-2 text-center">
+                        <span style={{ fontSize: rank === 1 ? '32px' : '24px' }}>{medal}</span>
+                        <p
+                          className="font-bold truncate w-full text-center"
+                          style={{
+                            fontSize: rank === 1 ? '18px' : '14px',
+                            color: rank === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.80)',
+                            marginTop: '4px',
+                          }}
+                        >
+                          {playerName.split(' ')[0]}
+                        </p>
+                        <p
+                          className="font-black tabular-nums"
+                          style={{
+                            fontSize: rank === 1 ? '32px' : '24px',
+                            color: rankColor,
+                            lineHeight: 1.1,
+                            marginTop: '2px',
+                          }}
+                        >
+                          {entry.totalPoints}
+                        </p>
+                        <p style={{ fontSize: '10px', color: 'rgba(255,255,255,0.28)', marginTop: '2px' }}>pts</p>
+                      </div>
+
+                      {/* Platform */}
+                      <div
+                        className="w-full rounded-t-2xl flex flex-col items-center justify-end pb-3"
+                        style={{
+                          height: platformH,
+                          background: `linear-gradient(180deg, ${rankColor}22 0%, ${rankColor}0A 100%)`,
+                          border: `1px solid ${rankColor}35`,
+                          borderBottom: 'none',
+                          boxShadow: `inset 0 1px 0 0 ${rankColor}40, 0 -4px 24px -4px ${rankColor}22`,
+                        }}
+                      >
+                        <span
+                          className="font-black tabular-nums"
+                          style={{ fontSize: '13px', color: `${rankColor}99`, letterSpacing: '0.05em' }}
+                        >
+                          #{rank}
+                        </span>
+                        {diff !== 0 && (
+                          <span style={{ fontSize: '10px', color: diff > 0 ? '#30D158' : '#FF375F', marginTop: '1px' }}>
+                            {diff > 0 ? '+' : ''}{diff}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Awards & Highlights */}
+            <div
+              className="shrink-0 mx-5 mb-5 rounded-2xl px-5 py-4 relative z-10"
+              style={{
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px solid rgba(255,255,255,0.10)',
+                boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.10)',
+              }}
+            >
+              <p
+                className="text-[10px] font-black tracking-[0.20em] mb-3 uppercase"
+                style={{ color: 'rgba(255,255,255,0.35)' }}
+              >
+                Awards & Highlights
+              </p>
+              <div className="space-y-2.5">
+                {/* Top Scorer */}
+                {top1 && (
+                  <div className="flex items-center gap-3">
+                    <span style={{ fontSize: '18px' }}>🏅</span>
+                    <div className="flex-1 min-w-0">
+                      <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.40)', letterSpacing: '0.08em' }}>TOP SCORER</p>
+                      <p className="font-semibold truncate" style={{ fontSize: '14px', color: '#fff' }}>
+                        {payload.players.find(p => p.id === top1.playerId)?.name ?? top1.playerId}
+                      </p>
+                    </div>
+                    <span className="font-black tabular-nums" style={{ fontSize: '18px', color: '#FFD60A' }}>
+                      {top1.totalPoints}
+                    </span>
+                  </div>
+                )}
+
+                {/* Best Diff */}
+                {bestDiffEntry && bestDiffEntry.playerId !== top1?.playerId && (pointDiffs[bestDiffEntry.playerId] ?? 0) > 0 && (
+                  <div className="flex items-center gap-3">
+                    <span style={{ fontSize: '18px' }}>📈</span>
+                    <div className="flex-1 min-w-0">
+                      <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.40)', letterSpacing: '0.08em' }}>BEST POINT DIFF</p>
+                      <p className="font-semibold truncate" style={{ fontSize: '14px', color: '#fff' }}>
+                        {payload.players.find(p => p.id === bestDiffEntry.playerId)?.name ?? bestDiffEntry.playerId}
+                      </p>
+                    </div>
+                    <span className="font-black tabular-nums" style={{ fontSize: '18px', color: '#30D158' }}>
+                      +{pointDiffs[bestDiffEntry.playerId]}
+                    </span>
+                  </div>
+                )}
+
+                {/* Highest Match */}
+                {highestMatch && (
+                  <div className="flex items-center gap-3">
+                    <span style={{ fontSize: '18px' }}>⚡</span>
+                    <div className="flex-1 min-w-0">
+                      <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.40)', letterSpacing: '0.08em' }}>
+                        HIGHEST MATCH — R{highestMatch.roundNum} CT{highestMatch.courtNumber}
+                      </p>
+                      <p className="font-semibold truncate" style={{ fontSize: '13px', color: 'rgba(255,255,255,0.75)' }}>
+                        {highestMatch.teamA.map(id => pName(id)).join(' & ')}
+                        <span style={{ color: 'rgba(255,255,255,0.35)' }}> vs </span>
+                        {highestMatch.teamB.map(id => pName(id)).join(' & ')}
+                      </p>
+                    </div>
+                    <span className="font-black tabular-nums" style={{ fontSize: '18px', color: '#FF9F0A' }}>
+                      {highestMatch.scoreA}–{highestMatch.scoreB}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* Right: chart + rest of field */}
-          <div className="flex flex-col p-6 gap-5 overflow-hidden">
-            <div>
-              <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-3">
-                Cumulative Points — All Players
+          {/* ── Right: Standings table + Chart + QR ─────────────────── */}
+          <div className="flex flex-col overflow-hidden px-6 py-5 gap-4">
+
+            {/* Standings table */}
+            <div
+              className="shrink-0 rounded-2xl overflow-hidden"
+              style={{
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.09)',
+                boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.09)',
+              }}
+            >
+              {/* Table header */}
+              <div
+                className="grid px-4 py-2.5"
+                style={{
+                  gridTemplateColumns: '32px 1fr 80px 52px 52px 72px',
+                  borderBottom: '1px solid rgba(255,255,255,0.08)',
+                  background: 'rgba(255,255,255,0.03)',
+                }}
+              >
+                {['RANK', 'PLAYER', 'RECORD', 'AVG', 'DIFF', 'TOTAL PTS'].map(h => (
+                  <p key={h} className="text-[10px] font-black tracking-widest uppercase"
+                    style={{ color: 'rgba(255,255,255,0.28)', textAlign: h === 'PLAYER' ? 'left' : 'right' }}>
+                    {h}
+                  </p>
+                ))}
+              </div>
+
+              {/* Rows */}
+              <div className="divide-y divide-white/[0.05]">
+                {payload.standings.map((s, i) => {
+                  const rank = i + 1;
+                  const rankColor = RANK_COLORS[rank] ?? 'rgba(255,255,255,0.45)';
+                  const player = payload.players.find(p => p.id === s.playerId);
+                  const name = player?.name ?? s.playerId;
+                  const gamesPlayed = s.wins + s.draws + s.losses;
+                  const avg = gamesPlayed > 0 ? (s.totalPoints / gamesPlayed).toFixed(1) : '—';
+                  const diff = pointDiffs[s.playerId] ?? 0;
+                  const playerColor = (player as { avatarColor?: string } | undefined)?.avatarColor ?? '#8E8E93';
+                  return (
+                    <div
+                      key={s.playerId}
+                      className="grid items-center px-4 py-2"
+                      style={{
+                        gridTemplateColumns: '32px 1fr 80px 52px 52px 72px',
+                        background: rank <= 3 ? `${rankColor}09` : 'transparent',
+                        borderLeft: rank <= 3 ? `2px solid ${rankColor}60` : '2px solid transparent',
+                      }}
+                    >
+                      <span className="font-black tabular-nums text-right text-sm"
+                        style={{ color: rankColor }}>
+                        {rank}
+                      </span>
+                      <div className="flex items-center gap-2 min-w-0 pl-2">
+                        <div className="w-2 h-2 rounded-full shrink-0" style={{ background: playerColor }} />
+                        <span className="font-semibold truncate" style={{ fontSize: '14px', color: rank <= 3 ? '#fff' : 'rgba(255,255,255,0.75)' }}>
+                          {name}
+                        </span>
+                      </div>
+                      <p className="text-right text-xs tabular-nums" style={{ color: 'rgba(255,255,255,0.40)' }}>
+                        {s.wins}W·{s.draws}D·{s.losses}L
+                      </p>
+                      <p className="text-right text-sm font-semibold tabular-nums" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                        {avg}
+                      </p>
+                      <p
+                        className="text-right text-sm font-bold tabular-nums"
+                        style={{ color: diff > 0 ? '#30D158' : diff < 0 ? '#FF375F' : 'rgba(255,255,255,0.35)' }}
+                      >
+                        {diff > 0 ? '+' : ''}{diff}
+                      </p>
+                      <p className="text-right font-black tabular-nums" style={{ fontSize: '16px', color: rank <= 3 ? rankColor : 'rgba(255,255,255,0.65)' }}>
+                        {s.totalPoints}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Chart */}
+            <div className="flex-1 min-h-0 flex flex-col">
+              <p
+                className="text-[10px] font-black tracking-[0.20em] uppercase mb-2 shrink-0"
+                style={{ color: 'rgba(255,255,255,0.28)' }}
+              >
+                Cumulative Points
               </p>
-              <div style={{ height: '180px' }}>
-                <PerformanceChart
+              <div className="flex-1 min-h-0">
+                <TVPerformanceChart
                   rounds={payload.rounds}
                   players={payload.players}
                   standings={payload.standings}
@@ -360,39 +673,25 @@ export function TVDisplay({ code, onBack }: Props) {
               </div>
             </div>
 
-            {/* Rest of field (rank 4+) */}
-            {payload.standings.length > 3 && (
-              <div className="flex-1 overflow-y-auto">
-                <p className="text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-2">Rest of the field</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {payload.standings.slice(3).map((s, i) => {
-                    const rank = i + 4;
-                    const player = payload.players.find(p => p.id === s.playerId);
-                    const name = player?.name ?? s.playerId;
-                    const gamesPlayed = s.wins + s.draws + s.losses;
-                    const avg = gamesPlayed > 0 ? (s.totalPoints / gamesPlayed).toFixed(1) : '—';
-                    const roundScores = getPlayerRoundScores(s.playerId, payload.rounds);
-                    return (
-                      <div
-                        key={s.playerId}
-                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl"
-                        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
-                      >
-                        <span className="text-xs text-zinc-500 w-5 shrink-0 tabular-nums">#{rank}</span>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-zinc-200 truncate">{name}</p>
-                          <p className="text-[10px] text-zinc-600">avg {avg} · {s.wins}W {s.losses}L</p>
-                        </div>
-                        <Sparkline scores={roundScores} color={pColor(s.playerId)} />
-                        <span className="text-sm font-bold tabular-nums text-ios-blue shrink-0">
-                          {s.totalPoints}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
+            {/* QR badge */}
+            <div
+              className="shrink-0 flex items-center gap-3 self-end px-4 py-3 rounded-2xl"
+              style={{
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px solid rgba(255,255,255,0.10)',
+                boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.09)',
+              }}
+            >
+              <QRCodeSVG size={44} value={tvUrl} bgColor="transparent" fgColor="rgba(255,255,255,0.55)" />
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                  Scan to view results
+                </p>
+                <p className="text-[10px] mt-0.5" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                  americano.fadlisamaai.com/#tv/{code}
+                </p>
               </div>
-            )}
+            </div>
           </div>
         </div>
       </div>
