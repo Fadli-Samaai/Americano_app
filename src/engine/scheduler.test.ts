@@ -8,6 +8,7 @@ function makePlayers(n: number): Player[] {
     name: `Player ${i + 1}`,
     avatarColor: '#fff',
     groupIds: [],
+    playtomicLevel: 3.0,
   }));
 }
 
