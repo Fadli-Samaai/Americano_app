@@ -258,7 +258,7 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
                           options={[
                             { id: '0',   label: 'Off' },
                             { id: '0.5', label: '0.5' },
-                            { id: '1.0', label: '1.0' },
+                            { id: '1',   label: '1.0' },
                           ]}
                           value={String(state.genderOffset)}
                           onChange={v => setState(s => ({ ...s, genderOffset: parseFloat(v) }))}
