@@ -10,7 +10,13 @@ import type { Match } from '../../types';
 
 type Tab = 'matches' | 'standings';
 
-export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
+export function ActiveTournament({
+  onEnd,
+  onHeadToHead,
+}: {
+  onEnd: () => void;
+  onHeadToHead?: (playerId: string) => void;
+}) {
   const [tab, setTab] = useState<Tab>('matches');
   const [editingMatch, setEditingMatch] = useState<{ roundNum: number; match: Match } | null>(null);
   const { getActiveTournament, completeRound } = useTournamentStore();
@@ -80,7 +86,11 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
       <div className="flex-1 overflow-y-auto">
         {tab === 'standings' && (
           <div className="p-4">
-            <Leaderboard standings={standings} players={tournament.players} />
+            <Leaderboard
+              standings={standings}
+              players={tournament.players}
+              onPlayerSelect={onHeadToHead}
+            />
           </div>
         )}
 

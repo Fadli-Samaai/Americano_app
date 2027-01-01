@@ -1,12 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Home } from './components/Home';
 import { TournamentSetup } from './components/setup/TournamentSetup';
 import { ActiveTournament } from './components/tournament/ActiveTournament';
 import { HistoryScreen } from './components/HistoryScreen';
+import { HeadToHeadView } from './components/HeadToHeadView';
 import { useTournamentStore } from './store/tournamentStore';
 import { Home as HomeIcon, Play, Clock, Plus } from 'lucide-react';
 
-type Screen = 'home' | 'setup' | 'play' | 'history';
+type Screen = 'home' | 'setup' | 'play' | 'history' | 'headToHead';
 
 const NAV_ITEMS: { id: Screen; icon: typeof HomeIcon; label: string }[] = [
   { id: 'home',    icon: HomeIcon, label: 'Home'    },
@@ -17,8 +18,23 @@ const NAV_ITEMS: { id: Screen; icon: typeof HomeIcon; label: string }[] = [
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
-  const { setActiveTournament } = useTournamentStore();
-  const showNav = screen !== 'setup';
+  const [h2hInitialPlayerId, setH2hInitialPlayerId] = useState<string | null>(null);
+  const { setActiveTournament, tournaments } = useTournamentStore();
+  const showNav = screen !== 'setup' && screen !== 'headToHead';
+
+  const allPlayers = useMemo(() => {
+    const seen = new Set<string>();
+    const result = [];
+    for (const t of tournaments) {
+      for (const p of t.players) {
+        if (!seen.has(p.id)) {
+          seen.add(p.id);
+          result.push(p);
+        }
+      }
+    }
+    return result;
+  }, [tournaments]);
 
   useEffect(() => {
     document.documentElement.classList.add('dark');
@@ -56,9 +72,25 @@ export default function App() {
                 setActiveTournament(null);
                 setScreen('home');
               }}
+              onHeadToHead={(id) => {
+                setH2hInitialPlayerId(id);
+                setScreen('headToHead');
+              }}
             />
           )}
-          {screen === 'history' && <HistoryScreen />}
+          {screen === 'history' && (
+            <HistoryScreen
+              onHeadToHead={() => setScreen('headToHead')}
+            />
+          )}
+          {screen === 'headToHead' && (
+            <HeadToHeadView
+              tournaments={tournaments}
+              allPlayers={allPlayers}
+              initialPlayerAId={h2hInitialPlayerId ?? undefined}
+              onClose={() => setScreen('home')}
+            />
+          )}
         </div>
       </div>
 

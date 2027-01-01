@@ -6,7 +6,15 @@ const RANK_META = [
   { glow: 'rgba(205,127,50,0.3)',  bg: 'rgba(205,127,50,0.07)', num: '#CD7F32', border: 'rgba(205,127,50,0.18)' },
 ];
 
-export function Leaderboard({ standings, players }: { standings: PlayerStats[]; players: Player[] }) {
+export function Leaderboard({
+  standings,
+  players,
+  onPlayerSelect,
+}: {
+  standings: PlayerStats[];
+  players: Player[];
+  onPlayerSelect?: (playerId: string) => void;
+}) {
   const pName  = (id: string) => players.find(p => p.id === id)?.name  ?? id;
   const pColor = (id: string) => players.find(p => p.id === id)?.avatarColor ?? '#888';
 
@@ -25,10 +33,16 @@ export function Leaderboard({ standings, players }: { standings: PlayerStats[]; 
         {standings.map((s, i) => {
           const diff = s.pointsFor - s.pointsAgainst;
           const meta = RANK_META[i];
+          const Tag = onPlayerSelect ? 'button' : 'div';
           return (
-            <div
+            <Tag
               key={s.playerId}
-              className="grid grid-cols-[2rem_1fr_3rem_3rem_5rem_3.5rem] gap-1 items-center px-3 py-3.5"
+              {...(onPlayerSelect
+                ? { onClick: () => onPlayerSelect(s.playerId) }
+                : {})}
+              className={`grid grid-cols-[2rem_1fr_3rem_3rem_5rem_3.5rem] gap-1 items-center px-3 py-3.5 w-full text-left${
+                onPlayerSelect ? ' active:opacity-70 transition-opacity cursor-pointer' : ''
+              }`}
               style={
                 meta
                   ? { background: meta.bg, border: `1px solid ${meta.border}`, borderRadius: '16px',
@@ -54,7 +68,7 @@ export function Leaderboard({ standings, players }: { standings: PlayerStats[]; 
               }`}>
                 {diff > 0 ? '+' : ''}{diff}
               </div>
-            </div>
+            </Tag>
           );
         })}
       </div>

@@ -2,7 +2,11 @@ import { useTournamentStore } from '../store/tournamentStore';
 import { computeStandings } from '../engine/standings';
 import { Trash2 } from 'lucide-react';
 
-export function HistoryScreen() {
+interface Props {
+  onHeadToHead: () => void;
+}
+
+export function HistoryScreen({ onHeadToHead }: Props) {
   const { tournaments, deleteTournament } = useTournamentStore();
   const completed = [...tournaments]
     .filter(t => t.status === 'completed')
@@ -11,7 +15,27 @@ export function HistoryScreen() {
   return (
     <div className="pb-4">
       <div className="px-4 pt-14 pb-6">
-        <h1 className="text-[34px] font-bold tracking-tight text-ios-l1">History</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-[34px] font-bold tracking-tight text-ios-l1">History</h1>
+          <button
+            onClick={onHeadToHead}
+            style={{
+              background: 'rgba(255,255,255,0.09)',
+              backdropFilter: 'blur(24px) saturate(1.8)',
+              WebkitBackdropFilter: 'blur(24px) saturate(1.8)',
+              border: '1px solid rgba(255,255,255,0.18)',
+              borderRadius: '9999px',
+              boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.28)',
+              padding: '7px 14px',
+              color: '#0A84FF',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Head-to-Head
+          </button>
+        </div>
       </div>
 
       {completed.length === 0 ? (
