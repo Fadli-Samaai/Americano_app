@@ -135,9 +135,26 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
                         boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.14), 0 4px 16px rgba(0,0,0,0.3)',
                       }}
                     >
-                      <p className="text-[10px] font-semibold text-ios-l3 uppercase tracking-wider mb-3">
-                        Court {match.courtNumber}
-                      </p>
+                      <div className="flex items-center mb-3">
+                        <p className="text-[10px] font-semibold text-ios-l3 uppercase tracking-wider">
+                          Court {match.courtNumber}
+                        </p>
+                        {tournament.balanceByLevel && (() => {
+                          const ids = [...match.teamA, ...match.teamB];
+                          const avg = ids.reduce((sum, id) => {
+                            const p = tournament.players.find(pl => pl.id === id);
+                            return sum + (p?.playtomicLevel ?? 3.0);
+                          }, 0) / ids.length;
+                          return (
+                            <span
+                              className="text-[10px] font-semibold px-2 py-0.5 rounded-full ml-2"
+                              style={{ background: 'rgba(255,255,255,0.09)', border: '1px solid rgba(255,255,255,0.18)', color: '#8E8E93' }}
+                            >
+                              Avg {avg.toFixed(1)}
+                            </span>
+                          );
+                        })()}
+                      </div>
                       <div className="flex items-center gap-2">
                         {/* Team A */}
                         <div className={`flex-1 space-y-1.5 transition-opacity ${aWins ? 'opacity-100' : hasScore ? 'opacity-45' : ''}`}>

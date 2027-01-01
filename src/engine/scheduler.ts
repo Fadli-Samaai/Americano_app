@@ -1,4 +1,5 @@
 import type { Player, Match, Round } from '../types';
+import { getEffectiveLevel } from './levels';
 
 function matchId(round: number, court: number): string {
   return `r${round}c${court}`;
@@ -7,6 +8,12 @@ function matchId(round: number, court: number): string {
 type FourPlayers = [string, string, string, string];
 
 export type Matrix = Record<string, Record<string, number>>;
+
+export interface BalanceOptions {
+  genderOffset: number;
+  playersById: Map<string, Player>;
+  isMixedGenderPool: boolean;
+}
 
 export function createMatrix(playerIds: string[]): Matrix {
   const m: Matrix = {};
@@ -47,6 +54,65 @@ function shuffle<T>(arr: T[]): T[] {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+function applyBalanceOptimization(round: Round, opts: BalanceOptions): Round {
+  const { genderOffset, playersById, isMixedGenderPool } = opts;
+
+  const effLevel = (id: string): number => {
+    const p = playersById.get(id);
+    if (!p) return 3.0;
+    return getEffectiveLevel(p, genderOffset, isMixedGenderPool);
+  };
+
+  const optimizedMatches = round.matches.map(match => {
+    const [a, b, c, d] = [...match.teamA, ...match.teamB] as [string, string, string, string];
+
+    // Detect 2M+2F group → must preserve M+F teams
+    const genders = [a, b, c, d].map(id => playersById.get(id)?.gender);
+    const isMixedTeamGroup =
+      genders.filter(g => g === 'M').length === 2 &&
+      genders.filter(g => g === 'F').length === 2;
+
+    const validMixedSplit = (t1: [string, string], t2: [string, string]) => {
+      if (!isMixedTeamGroup) return true;
+      const ok = (t: [string, string]) => {
+        const gs = t.map(id => playersById.get(id)?.gender).sort();
+        return gs[0] === 'F' && gs[1] === 'M';
+      };
+      return ok(t1) && ok(t2);
+    };
+
+    const splits: [[string, string], [string, string]][] = [
+      [[a, b], [c, d]],
+      [[a, c], [b, d]],
+      [[a, d], [b, c]],
+    ];
+
+    let bestTeamA = match.teamA;
+    let bestTeamB = match.teamB;
+    let bestMismatch = Math.abs(
+      effLevel(match.teamA[0]) + effLevel(match.teamA[1]) -
+      effLevel(match.teamB[0]) - effLevel(match.teamB[1])
+    );
+
+    for (const [t1, t2] of splits) {
+      if (!validMixedSplit(t1, t2)) continue;
+      const mm = Math.abs(effLevel(t1[0]) + effLevel(t1[1]) - effLevel(t2[0]) - effLevel(t2[1]));
+      if (mm < bestMismatch) { bestMismatch = mm; bestTeamA = t1; bestTeamB = t2; }
+    }
+
+    return { ...match, teamA: bestTeamA, teamB: bestTeamB };
+  });
+
+  // Sort by court average level descending, reassign court numbers
+  const sorted = [...optimizedMatches].sort((ma, mb) => {
+    const avg = (m: Match) =>
+      (effLevel(m.teamA[0]) + effLevel(m.teamA[1]) + effLevel(m.teamB[0]) + effLevel(m.teamB[1])) / 4;
+    return avg(mb) - avg(ma);
+  });
+
+  return { ...round, matches: sorted.map((m, i) => ({ ...m, courtNumber: i + 1 })) };
 }
 
 export function generateRound(
@@ -166,16 +232,18 @@ export function generateMixedRound(
 export function generateMixedSchedule(
   players: Player[],
   courtsCount: number,
-  totalRounds: number
+  totalRounds: number,
+  balanceOpts?: BalanceOptions
 ): Round[] {
-  return generateAmericanoSchedule(players, courtsCount, totalRounds, generateMixedRound);
+  return generateAmericanoSchedule(players, courtsCount, totalRounds, generateMixedRound, balanceOpts);
 }
 
 export function generateAmericanoSchedule(
   players: Player[],
   courtsCount: number,
   totalRounds: number,
-  makeRound: typeof generateRound = generateRound
+  makeRound: typeof generateRound = generateRound,
+  balanceOpts?: BalanceOptions
 ): Round[] {
   const partnerMatrix = createMatrix(players.map(p => p.id));
   const opponentMatrix = createMatrix(players.map(p => p.id));
@@ -184,7 +252,7 @@ export function generateAmericanoSchedule(
 
   const rounds: Round[] = [];
   for (let r = 1; r <= totalRounds; r++) {
-    const round = makeRound(r, players, courtsCount, partnerMatrix, opponentMatrix, restingTracker);
+    let round = makeRound(r, players, courtsCount, partnerMatrix, opponentMatrix, restingTracker);
     for (const id of round.restingPlayerIds) restingTracker[id]++;
     for (const m of round.matches) {
       updateMatrix(partnerMatrix, m);
@@ -195,6 +263,7 @@ export function generateAmericanoSchedule(
         }
       }
     }
+    if (balanceOpts) round = applyBalanceOptimization(round, balanceOpts);
     rounds.push(round);
   }
   return rounds;
@@ -208,7 +277,8 @@ export function generateMexicanoRound(
   pairingRule: 'balanced' | 'competitive',
   _partnerMatrix: Matrix,
   _opponentMatrix: Matrix,
-  restingTracker: Record<string, number>
+  restingTracker: Record<string, number>,
+  balanceOpts?: BalanceOptions
 ): Round {
   const playerIds = players.map(p => p.id);
   const playersPerRound = courtsCount * 4;
@@ -221,13 +291,25 @@ export function generateMexicanoRound(
   }
 
   const activePIds = playerIds.filter(id => !restingPlayerIds.includes(id));
-  const ranked = standings
-    .filter(s => activePIds.includes(s.playerId))
-    .sort((a, b) => b.totalPoints - a.totalPoints)
-    .map(s => s.playerId);
 
-  const missing = activePIds.filter(id => !ranked.includes(id));
-  ranked.push(...shuffle(missing));
+  let ranked: string[];
+  if (balanceOpts && roundNumber === 1) {
+    ranked = [...activePIds].sort((a, b) => {
+      const pa = balanceOpts.playersById.get(a);
+      const pb = balanceOpts.playersById.get(b);
+      const ea = pa ? getEffectiveLevel(pa, balanceOpts.genderOffset, balanceOpts.isMixedGenderPool) : 3.0;
+      const eb = pb ? getEffectiveLevel(pb, balanceOpts.genderOffset, balanceOpts.isMixedGenderPool) : 3.0;
+      return eb - ea; // descending
+    });
+  } else {
+    ranked = standings
+      .filter(s => activePIds.includes(s.playerId))
+      .sort((a, b) => b.totalPoints - a.totalPoints)
+      .map(s => s.playerId);
+
+    const missing = activePIds.filter(id => !ranked.includes(id));
+    ranked.push(...shuffle(missing));
+  }
 
   const courts = Math.min(courtsCount, Math.floor(ranked.length / 4));
   const matches: Match[] = [];
@@ -244,5 +326,6 @@ export function generateMexicanoRound(
     matches.push({ id: matchId(roundNumber, c + 1), courtNumber: c + 1, teamA, teamB, scoreA: null, scoreB: null });
   }
 
-  return { roundNumber, status: 'pending', matches, restingPlayerIds };
+  const baseRound: Round = { roundNumber, status: 'pending', matches, restingPlayerIds };
+  return balanceOpts ? applyBalanceOptimization(baseRound, balanceOpts) : baseRound;
 }

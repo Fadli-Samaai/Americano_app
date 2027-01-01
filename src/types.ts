@@ -6,6 +6,7 @@ export interface Player {
   gender?: Gender;
   avatarColor: string;
   groupIds: string[];
+  playtomicLevel: number;
 }
 
 export interface Match {
@@ -43,6 +44,8 @@ export interface Tournament {
   players: Player[];
   rounds: Round[];
   totalRounds: number;
+  balanceByLevel: boolean;
+  genderOffset: number;
 }
 
 export interface PlayerStats {

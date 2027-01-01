@@ -4,6 +4,7 @@ import { useTournamentStore } from '../../store/tournamentStore';
 import { ChevronLeft, ChevronRight, Plus, X, Check } from 'lucide-react';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import type { Gender, TournamentFormat, ScoringMode, MexicanoPairingRule } from '../../types';
+import { getLevelTier } from '../../engine/levels';
 
 const AVATAR_COLORS = [
   '#ef4444','#f97316','#eab308','#22c55e',
@@ -19,11 +20,12 @@ const FORMAT_OPTIONS: FormatOption[] = [
   { id: 'team',      label: 'Team',      desc: 'Fixed pairs, round-robin'                  },
 ];
 
-interface PlayerEntry { id: string; name: string; gender?: Gender; avatarColor: string }
+interface PlayerEntry { id: string; name: string; gender?: Gender; avatarColor: string; playtomicLevel: number }
 interface SetupState {
   name: string; format: TournamentFormat; courtsCount: number; totalRounds: number;
   mexicanoPairingRule: MexicanoPairingRule; players: PlayerEntry[];
   scoringMode: ScoringMode; targetPoints: number; roundDurationSec: number;
+  balanceByLevel: boolean; genderOffset: number;
 }
 
 const glassCard: CSSProperties = {
@@ -86,14 +88,15 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
     name: '', format: 'americano', courtsCount: 1, totalRounds: 7,
     mexicanoPairingRule: 'balanced',
     players: Array.from({ length: 4 }, (_, i) => ({
-      id: crypto.randomUUID(), name: '', avatarColor: AVATAR_COLORS[i],
+      id: crypto.randomUUID(), name: '', avatarColor: AVATAR_COLORS[i], playtomicLevel: 3.0,
     })),
     scoringMode: 'points', targetPoints: 21, roundDurationSec: 720,
+    balanceByLevel: false, genderOffset: 0.5,
   });
 
   const addPlayer = () => {
     const color = AVATAR_COLORS[state.players.length % AVATAR_COLORS.length];
-    setState(s => ({ ...s, players: [...s.players, { id: crypto.randomUUID(), name: '', avatarColor: color }] }));
+    setState(s => ({ ...s, players: [...s.players, { id: crypto.randomUUID(), name: '', avatarColor: color, playtomicLevel: 3.0 }] }));
     setTimeout(() => inputRefs.current[state.players.length]?.focus(), 50);
   };
 
@@ -111,13 +114,14 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
   const handleStart = () => {
     const validPlayers = state.players
       .filter(p => p.name.trim())
-      .map(p => ({ ...p, name: p.name.trim(), groupIds: [] }));
+      .map(p => ({ ...p, name: p.name.trim(), groupIds: [], playtomicLevel: p.playtomicLevel ?? 3.0 }));
     const id = createTournament({
       name: state.name.trim() || 'Tournament', date: new Date().toISOString(),
       format: state.format, scoringMode: state.scoringMode,
       targetPoints: state.targetPoints, roundDurationSec: state.roundDurationSec,
       courtsCount: state.courtsCount, mexicanoPairingRule: state.mexicanoPairingRule,
       totalRounds: state.totalRounds, players: validPlayers,
+      balanceByLevel: state.balanceByLevel, genderOffset: state.genderOffset,
     });
     startTournament(id); setActiveTournament(id); onStart();
   };
@@ -129,6 +133,7 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
   const unsetCount    = validPlayers.length - maleCount - femaleCount;
   const mixedReady    = unsetCount === 0 && maleCount >= 2 && femaleCount >= 2;
   const mixedCourts   = Math.floor(Math.min(maleCount, femaleCount) / 2);
+  const showBalance   = state.format === 'mexicano' || state.courtsCount >= 2;
   const setGender     = (id: string, gender: Gender) =>
     setState(s => ({ ...s, players: s.players.map(p => p.id === id ? { ...p, gender } : p) }));
   const canNext = () => {
@@ -222,6 +227,50 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
                 </div>
                 <Stepper value={state.totalRounds} min={1} max={20} onChange={v => setState(s => ({ ...s, totalRounds: v }))} />
               </div>
+              {showBalance && (
+                <>
+                  <div className="mx-4 h-px bg-white/[0.08]" />
+                  <div className="flex items-center justify-between px-4 py-3.5">
+                    <div>
+                      <p className="font-medium text-ios-l1">Balance by Playtomic Level</p>
+                      <p className="text-sm text-ios-l2">Seeding and court matching based on 1.0–7.0 rating</p>
+                    </div>
+                    <button
+                      onClick={() => setState(s => ({ ...s, balanceByLevel: !s.balanceByLevel }))}
+                      className="relative w-12 h-7 rounded-full transition-colors duration-200 active:opacity-80 shrink-0"
+                      style={{
+                        background: state.balanceByLevel ? '#0A84FF' : 'rgba(255,255,255,0.18)',
+                        boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.3)',
+                      }}
+                    >
+                      <span
+                        className="absolute top-0.5 w-6 h-6 bg-white rounded-full shadow-md transition-transform duration-200"
+                        style={{ transform: state.balanceByLevel ? 'translateX(22px)' : 'translateX(2px)' }}
+                      />
+                    </button>
+                  </div>
+                  {state.balanceByLevel && (
+                    <>
+                      <div className="mx-4 h-px bg-white/[0.08]" />
+                      <div className="flex items-center justify-between px-4 py-3.5">
+                        <div>
+                          <p className="font-medium text-ios-l1">Gender Pace Offset</p>
+                          <p className="text-sm text-ios-l2">Adjusts mixed-gender court balancing only</p>
+                        </div>
+                        <SegmentedControl
+                          options={[
+                            { id: '0',   label: 'Off (0)' },
+                            { id: '0.5', label: '0.5'     },
+                            { id: '1.0', label: '1.0'     },
+                          ]}
+                          value={String(state.genderOffset)}
+                          onChange={v => setState(s => ({ ...s, genderOffset: parseFloat(v) }))}
+                        />
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
             </GlassCard>
           </div>
 
@@ -251,6 +300,21 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
               Players · {validPlayers.length}
               {validPlayers.length < 4 && ` (need ${4 - validPlayers.length} more)`}
             </SectionLabel>
+            {state.balanceByLevel && (
+              <div className="flex flex-wrap gap-1.5 px-4 mb-2">
+                {[
+                  { label: 'Beginner', color: '#8E8E93', range: '1.0-1.9' },
+                  { label: 'Inter',    color: '#32D2C9', range: '2.0-3.4' },
+                  { label: 'Advanced', color: '#0A84FF', range: '3.5-4.4' },
+                  { label: 'High Adv', color: '#BF5AF2', range: '4.5-5.4' },
+                  { label: 'Expert',   color: '#FFD60A', range: '5.5-7.0' },
+                ].map(t => (
+                  <span key={t.label} className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ color: t.color, background: t.color + '20', border: `1px solid ${t.color}40` }}>
+                    {t.label} {t.range}
+                  </span>
+                ))}
+              </div>
+            )}
             <GlassCard>
               {state.players.map((player, idx) => (
                 <div key={player.id}>
@@ -267,7 +331,7 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
                       placeholder={`Player ${idx + 1}`}
                       className="flex-1 min-w-0 bg-transparent text-ios-l1 placeholder-ios-l4 text-[17px] outline-none"
                     />
-                    {isMixed && (
+                    {(isMixed || state.balanceByLevel) && (
                       <div className="flex gap-1 shrink-0">
                         {(['M', 'F'] as Gender[]).map(g => (
                           <button key={g} type="button" onClick={() => setGender(player.id, g)}
@@ -281,6 +345,34 @@ export function TournamentSetup({ onStart, onCancel }: { onStart: () => void; on
                             }
                           >{g}</button>
                         ))}
+                      </div>
+                    )}
+                    {state.balanceByLevel && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={() => setState(s => ({
+                            ...s,
+                            players: s.players.map((p, i) =>
+                              i === idx ? { ...p, playtomicLevel: Math.max(1.0, parseFloat((p.playtomicLevel - 0.5).toFixed(1))) } : p
+                            ),
+                          }))}
+                          className="w-7 h-7 flex items-center justify-center text-white text-sm font-bold rounded-full active:opacity-60 transition-opacity select-none"
+                          style={{ background: 'rgba(255,255,255,0.09)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.28)' }}
+                        >−</button>
+                        <span
+                          className="text-sm font-semibold w-8 text-center font-tabular"
+                          style={{ color: getLevelTier(player.playtomicLevel).color }}
+                        >{player.playtomicLevel.toFixed(1)}</span>
+                        <button
+                          onClick={() => setState(s => ({
+                            ...s,
+                            players: s.players.map((p, i) =>
+                              i === idx ? { ...p, playtomicLevel: Math.min(7.0, parseFloat((p.playtomicLevel + 0.5).toFixed(1))) } : p
+                            ),
+                          }))}
+                          className="w-7 h-7 flex items-center justify-center text-white text-sm font-bold rounded-full active:opacity-60 transition-opacity select-none"
+                          style={{ background: 'rgba(255,255,255,0.09)', border: '1px solid rgba(255,255,255,0.18)', boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.28)' }}
+                        >+</button>
                       </div>
                     )}
                     {state.players.length > 4 && (
