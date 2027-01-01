@@ -10,18 +10,15 @@
   }
 
   body {
-    @apply bg-ios-bg text-ios-l1;
+    background-color: #05070B;
+    color: #ffffff;
     overscroll-behavior: none;
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Hide scrollbars but keep scroll */
-  * {
-    scrollbar-width: none;
-  }
-  *::-webkit-scrollbar {
-    display: none;
-  }
+  /* Hide scrollbars */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
 
   input[type='number']::-webkit-inner-spin-button,
   input[type='number']::-webkit-outer-spin-button {

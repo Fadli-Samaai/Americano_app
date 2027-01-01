@@ -37,8 +37,16 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
 
   return (
     <div className="relative flex flex-col h-[100dvh]">
-      {/* Compact sticky header */}
-      <div className="shrink-0 backdrop-blur-2xl bg-black/80 border-b border-white/[0.10] px-4 pt-14 pb-3">
+      {/* Glass sticky header */}
+      <div
+        className="shrink-0 px-4 pt-14 pb-3"
+        style={{
+          backdropFilter: 'blur(40px) saturate(1.5)',
+          WebkitBackdropFilter: 'blur(40px) saturate(1.5)',
+          borderBottom: '1px solid rgba(255,255,255,0.10)',
+          background: 'rgba(5,7,11,0.70)',
+        }}
+      >
         <div className="flex items-start justify-between mb-3">
           <div>
             <h1 className="font-bold text-[20px] tracking-tight text-ios-l1 leading-tight">
@@ -47,19 +55,22 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
             <p className="text-sm text-ios-l2 capitalize">{tournament.format}</p>
           </div>
           {activeRound && (
-            <div className="bg-ios-blue/15 px-3 py-1.5 rounded-full mt-0.5">
+            <div
+              className="px-3 py-1.5 mt-0.5 rounded-full"
+              style={{
+                background: 'rgba(10,132,255,0.15)',
+                border: '1px solid rgba(10,132,255,0.25)',
+                boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.15)',
+              }}
+            >
               <span className="text-ios-blue font-semibold text-sm font-tabular">
                 {activeRound.roundNumber} / {tournament.totalRounds}
               </span>
             </div>
           )}
         </div>
-
         <SegmentedControl
-          options={[
-            { id: 'matches',   label: 'Matches'   },
-            { id: 'standings', label: 'Standings' },
-          ]}
+          options={[{ id: 'matches', label: 'Matches' }, { id: 'standings', label: 'Standings' }]}
           value={tab}
           onChange={v => setTab(v as Tab)}
         />
@@ -76,7 +87,7 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
         {tab === 'matches' && (
           <div className="p-4 space-y-3 pb-6">
             {!activeRound && (
-              <div className="text-center py-16 text-ios-l2">
+              <div className="text-center py-16">
                 <div className="text-4xl mb-3">✅</div>
                 <p className="font-semibold text-ios-l1">All rounds complete</p>
               </div>
@@ -85,8 +96,15 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
             {activeRound && (
               <>
                 {activeRound.restingPlayerIds.length > 0 && (
-                  <div className="bg-ios-card rounded-2xl px-4 py-3 flex items-center gap-2.5">
-                    <Users size={15} strokeWidth={1.75} className="text-ios-orange shrink-0" />
+                  <div
+                    className="px-4 py-3 flex items-center gap-2.5"
+                    style={{
+                      background: 'rgba(255,159,10,0.10)',
+                      border: '1px solid rgba(255,159,10,0.20)',
+                      borderRadius: '16px',
+                    }}
+                  >
+                    <Users size={14} strokeWidth={1.75} className="text-ios-orange shrink-0" />
                     <p className="text-sm text-ios-l2">
                       <span className="text-ios-orange font-medium">Resting · </span>
                       {activeRound.restingPlayerIds
@@ -100,26 +118,29 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
                   const pName  = (id: string) => tournament.players.find(p => p.id === id)?.name  ?? id;
                   const pColor = (id: string) => tournament.players.find(p => p.id === id)?.avatarColor ?? '#888';
                   const hasScore = match.scoreA !== null && match.scoreB !== null;
-
-                  const scoreAVal = match.scoreA ?? 0;
-                  const scoreBVal = match.scoreB ?? 0;
-                  const aWins = hasScore && scoreAVal > scoreBVal;
-                  const bWins = hasScore && scoreBVal > scoreAVal;
+                  const aWins = hasScore && (match.scoreA ?? 0) > (match.scoreB ?? 0);
+                  const bWins = hasScore && (match.scoreB ?? 0) > (match.scoreA ?? 0);
 
                   return (
                     <button
                       key={match.id}
                       onClick={() => setEditingMatch({ roundNum: activeRound.roundNumber, match })}
-                      className="w-full bg-ios-card rounded-2xl p-4 text-left active:scale-[0.98] transition-transform duration-150"
+                      className="w-full p-4 text-left transition-all duration-150 active:scale-[0.98]"
+                      style={{
+                        background: 'rgba(255,255,255,0.06)',
+                        backdropFilter: 'blur(40px) saturate(1.5)',
+                        WebkitBackdropFilter: 'blur(40px) saturate(1.5)',
+                        border: hasScore ? '1px solid rgba(48,209,88,0.25)' : '1px solid rgba(255,255,255,0.10)',
+                        borderRadius: '20px',
+                        boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.14), 0 4px 16px rgba(0,0,0,0.3)',
+                      }}
                     >
-                      {/* Court badge */}
                       <p className="text-[10px] font-semibold text-ios-l3 uppercase tracking-wider mb-3">
                         Court {match.courtNumber}
                       </p>
-
                       <div className="flex items-center gap-2">
                         {/* Team A */}
-                        <div className={`flex-1 space-y-1.5 ${aWins ? 'opacity-100' : hasScore ? 'opacity-50' : ''}`}>
+                        <div className={`flex-1 space-y-1.5 transition-opacity ${aWins ? 'opacity-100' : hasScore ? 'opacity-45' : ''}`}>
                           {match.teamA.map(id => (
                             <div key={id} className="flex items-center gap-2">
                               <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: pColor(id) }} />
@@ -127,9 +148,8 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
                             </div>
                           ))}
                         </div>
-
                         {/* Score / CTA */}
-                        <div className="shrink-0 px-3">
+                        <div className="shrink-0 px-2">
                           {hasScore ? (
                             <div className="flex items-center gap-2">
                               <span className={`text-[28px] font-bold font-tabular ${aWins ? 'text-ios-green' : 'text-ios-l1'}`}>
@@ -141,14 +161,20 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
                               </span>
                             </div>
                           ) : (
-                            <div className="flex items-center gap-1 bg-ios-blue/15 text-ios-blue text-xs font-semibold px-3 py-1.5 rounded-full">
+                            <div
+                              className="flex items-center gap-1 px-3 py-1.5 text-ios-blue text-xs font-semibold"
+                              style={{
+                                background: 'rgba(10,132,255,0.15)',
+                                border: '1px solid rgba(10,132,255,0.25)',
+                                borderRadius: '9999px',
+                              }}
+                            >
                               Score <ChevronRight size={11} strokeWidth={2} />
                             </div>
                           )}
                         </div>
-
                         {/* Team B */}
-                        <div className={`flex-1 space-y-1.5 text-right ${bWins ? 'opacity-100' : hasScore ? 'opacity-50' : ''}`}>
+                        <div className={`flex-1 space-y-1.5 text-right transition-opacity ${bWins ? 'opacity-100' : hasScore ? 'opacity-45' : ''}`}>
                           {match.teamB.map(id => (
                             <div key={id} className="flex items-center justify-end gap-2">
                               <span className="text-ios-l1 font-medium text-[15px] truncate">{pName(id)}</span>
@@ -164,7 +190,14 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
                 <button
                   onClick={() => completeRound(tournament.id, activeRound.roundNumber)}
                   disabled={!allScored}
-                  className="w-full mt-2 bg-ios-blue disabled:bg-ios-surface disabled:text-ios-l3 text-white font-semibold py-4 rounded-2xl text-[17px] transition-all active:scale-[0.98] duration-150"
+                  className="w-full mt-2 text-white font-semibold py-4 text-[17px] transition-all duration-150 active:scale-[0.97] disabled:opacity-30"
+                  style={
+                    allScored
+                      ? { background: 'rgba(10,132,255,0.85)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)',
+                          border: '1px solid rgba(255,255,255,0.25)', borderRadius: '9999px',
+                          boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.45), 0 8px 24px -4px rgba(10,132,255,0.45)' }
+                      : { background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)', borderRadius: '9999px' }
+                  }
                 >
                   {activeRound.roundNumber >= tournament.totalRounds
                     ? 'Finish Tournament'
@@ -176,14 +209,21 @@ export function ActiveTournament({ onEnd }: { onEnd: () => void }) {
         )}
       </div>
 
-      {/* Score input bottom sheet overlay */}
+      {/* Bottom sheet overlay */}
       {editingMatch && (
         <>
+          <div className="absolute inset-0 bg-black/50 z-10" onClick={() => setEditingMatch(null)} />
           <div
-            className="absolute inset-0 bg-black/60 z-10"
-            onClick={() => setEditingMatch(null)}
-          />
-          <div className="absolute inset-x-0 bottom-0 z-20 bg-ios-card rounded-t-3xl overflow-y-auto max-h-[92dvh]">
+            className="absolute inset-x-0 bottom-0 z-20 overflow-y-auto max-h-[92dvh]"
+            style={{
+              background: 'rgba(20,20,22,0.92)',
+              backdropFilter: 'blur(60px) saturate(1.8)',
+              WebkitBackdropFilter: 'blur(60px) saturate(1.8)',
+              borderTop: '1px solid rgba(255,255,255,0.18)',
+              borderRadius: '28px 28px 0 0',
+              boxShadow: '0 -8px 40px rgba(0,0,0,0.6), inset 0 1px 0 0 rgba(255,255,255,0.22)',
+            }}
+          >
             <ScoreInput
               tournament={tournament}
               roundNum={editingMatch.roundNum}

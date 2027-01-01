@@ -18,56 +18,102 @@ const NAV_ITEMS: { id: Screen; icon: typeof HomeIcon; label: string }[] = [
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const { setActiveTournament } = useTournamentStore();
+  const showNav = screen !== 'setup';
 
   useEffect(() => {
     document.documentElement.classList.add('dark');
   }, []);
 
   return (
-    <div className="h-[100dvh] bg-ios-bg text-ios-l1 flex flex-col max-w-lg mx-auto overflow-hidden">
-      {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto">
-        {screen === 'home' && (
-          <Home
-            onNewTournament={() => setScreen('setup')}
-            onResume={() => setScreen('play')}
-          />
-        )}
-        {screen === 'setup' && (
-          <TournamentSetup
-            onStart={() => setScreen('play')}
-            onCancel={() => setScreen('home')}
-          />
-        )}
-        {screen === 'play' && (
-          <ActiveTournament
-            onEnd={() => {
-              setActiveTournament(null);
-              setScreen('home');
-            }}
-          />
-        )}
-        {screen === 'history' && <HistoryScreen />}
+    <>
+      {/* ── Ambient canvas orbs ─────────────────────────────────────────── */}
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        {/* Court blue — top right */}
+        <div
+          className="absolute -top-40 -right-40 w-[480px] h-[480px] rounded-full"
+          style={{ background: 'rgba(10,132,255,0.16)', filter: 'blur(120px)' }}
+        />
+        {/* Indigo — left center */}
+        <div
+          className="absolute top-1/3 -left-48 w-[400px] h-[400px] rounded-full"
+          style={{ background: 'rgba(94,92,230,0.12)', filter: 'blur(120px)' }}
+        />
+        {/* Green — bottom */}
+        <div
+          className="absolute -bottom-24 right-1/4 w-[360px] h-[360px] rounded-full"
+          style={{ background: 'rgba(48,209,88,0.08)', filter: 'blur(120px)' }}
+        />
       </div>
 
-      {/* Bottom tab bar — glass */}
-      <nav
-        className="shrink-0 flex backdrop-blur-2xl bg-black/80 border-t border-white/[0.10]"
-        style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 8px)' }}
-      >
-        {NAV_ITEMS.map(({ id, icon: Icon, label }) => (
-          <button
-            key={id}
-            onClick={() => setScreen(id)}
-            className={`flex-1 flex flex-col items-center justify-center pt-2 pb-1 gap-0.5 transition-colors active:scale-95 duration-150 ${
-              screen === id ? 'text-ios-blue' : 'text-ios-l3'
-            }`}
-          >
-            <Icon size={22} strokeWidth={1.75} />
-            <span className="text-[10px] font-medium tracking-tight">{label}</span>
-          </button>
-        ))}
-      </nav>
-    </div>
+      {/* ── App viewport ────────────────────────────────────────────────── */}
+      <div className="h-[100dvh] max-w-lg mx-auto flex flex-col overflow-hidden">
+        <div className={`flex-1 overflow-y-auto ${showNav ? 'pb-nav' : ''}`}>
+          {screen === 'home' && (
+            <Home
+              onNewTournament={() => setScreen('setup')}
+              onResume={() => setScreen('play')}
+            />
+          )}
+          {screen === 'setup' && (
+            <TournamentSetup
+              onStart={() => setScreen('play')}
+              onCancel={() => setScreen('home')}
+            />
+          )}
+          {screen === 'play' && (
+            <ActiveTournament
+              onEnd={() => {
+                setActiveTournament(null);
+                setScreen('home');
+              }}
+            />
+          )}
+          {screen === 'history' && <HistoryScreen />}
+        </div>
+      </div>
+
+      {/* ── Floating glass tab bar ──────────────────────────────────────── */}
+      {showNav && (
+        <nav
+          className="fixed left-0 right-0 max-w-lg mx-auto z-50 px-4"
+          style={{ bottom: 'max(20px, calc(env(safe-area-inset-bottom) + 8px))' }}
+        >
+          <div className="glass-nav p-1.5 flex">
+            {NAV_ITEMS.map(({ id, icon: Icon, label }) => (
+              <button
+                key={id}
+                onClick={() => setScreen(id)}
+                className="relative flex-1 flex flex-col items-center justify-center py-2 gap-0.5 rounded-full transition-all duration-150 active:scale-[0.93]"
+              >
+                {/* Active lens */}
+                {screen === id && (
+                  <span
+                    className="absolute inset-0 rounded-full"
+                    style={{
+                      background: 'rgba(255,255,255,0.14)',
+                      boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.22)',
+                    }}
+                  />
+                )}
+                <Icon
+                  size={21}
+                  strokeWidth={screen === id ? 2 : 1.75}
+                  className={`relative z-10 transition-colors duration-150 ${
+                    screen === id ? 'text-ios-blue' : 'text-ios-l3'
+                  }`}
+                />
+                <span
+                  className={`relative z-10 text-[10px] font-medium tracking-tight transition-colors duration-150 ${
+                    screen === id ? 'text-ios-blue' : 'text-ios-l3'
+                  }`}
+                >
+                  {label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
+    </>
   );
 }
