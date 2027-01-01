@@ -56,8 +56,13 @@ export function ActiveTournament({
     if (!tournament || tournament.scoringMode !== 'timed') return;
     const activeRound = tournament.rounds.find(r => r.status === 'active');
     if (!activeRound) { setTimerEndsAt(null); return; }
-    // Start fresh timer for this round
-    const endsAt = new Date(Date.now() + tournament.roundDurationSec * 1000).toISOString();
+    // Resume persisted timer if still running, otherwise start fresh
+    const storageKey = `timer:${tournament.id}:${activeRound.roundNumber}`;
+    const stored = localStorage.getItem(storageKey);
+    const endsAt = (stored && new Date(stored).getTime() > Date.now())
+      ? stored
+      : new Date(Date.now() + tournament.roundDurationSec * 1000).toISOString();
+    localStorage.setItem(storageKey, endsAt);
     setTimerEndsAt(endsAt);
     alarmFiredRef.current = null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
