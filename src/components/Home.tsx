@@ -1,57 +1,73 @@
+import type { ReactNode } from 'react';
 import { useTournamentStore } from '../store/tournamentStore';
-import { Plus, ChevronRight, Trophy, Users } from 'lucide-react';
+import { Plus, ChevronRight, Users } from 'lucide-react';
 import type { Tournament } from '../types';
 
 const FORMAT_LABELS: Record<string, string> = {
   americano: 'Americano',
-  mexicano: 'Mexicano',
-  mixed: 'Mixed',
-  team: 'Team',
+  mexicano:  'Mexicano',
+  mixed:     'Mixed',
+  team:      'Team',
 };
 
-function TournamentCard({
-  t,
-  onResume,
-}: {
-  t: Tournament;
-  onResume: () => void;
-}) {
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <p className="text-xs font-semibold text-ios-l2 uppercase tracking-wider px-4 mb-2">
+      {children}
+    </p>
+  );
+}
+
+function TournamentRow({ t, onResume }: { t: Tournament; onResume: () => void }) {
   const { setActiveTournament } = useTournamentStore();
+
+  const statusCfg = {
+    active:    { label: 'Live',  cls: 'text-ios-green bg-ios-green/[0.15] border border-ios-green/20'  },
+    completed: { label: 'Done',  cls: 'text-ios-l3 bg-white/[0.06] border border-white/[0.10]'         },
+    setup:     { label: 'Setup', cls: 'text-ios-blue bg-ios-blue/[0.15] border border-ios-blue/20'     },
+  }[t.status];
+
   return (
     <button
-      onClick={() => {
-        setActiveTournament(t.id);
-        onResume();
-      }}
-      className="w-full bg-slate-800 rounded-2xl p-4 flex items-center gap-4 text-left active:scale-95 transition-transform"
+      onClick={() => { setActiveTournament(t.id); onResume(); }}
+      className="w-full flex items-center gap-3 px-4 py-3.5 transition-all duration-150 active:bg-white/[0.04] text-left"
     >
-      <div className="bg-sky-500/20 rounded-xl p-3">
-        <Trophy size={22} className="text-sky-400" />
-      </div>
       <div className="flex-1 min-w-0">
-        <div className="font-semibold text-white truncate">{t.name}</div>
-        <div className="text-sm text-slate-400 flex gap-3 mt-0.5">
+        <p className="font-semibold text-ios-l1 truncate leading-snug">{t.name}</p>
+        <p className="text-sm text-ios-l2 mt-0.5 flex items-center gap-2">
           <span>{FORMAT_LABELS[t.format]}</span>
+          <span className="w-px h-3 bg-white/10 inline-block" />
           <span className="flex items-center gap-1">
-            <Users size={12} />
+            <Users size={11} strokeWidth={1.75} />
             {t.players.length}
           </span>
-          <span>{new Date(t.date).toLocaleDateString()}</span>
-        </div>
+          <span className="w-px h-3 bg-white/10 inline-block" />
+          <span>{new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+        </p>
       </div>
-      <div
-        className={`text-xs font-medium px-2 py-1 rounded-full shrink-0 ${
-          t.status === 'active'
-            ? 'bg-lime-500/20 text-lime-400'
-            : t.status === 'completed'
-            ? 'bg-slate-600 text-slate-400'
-            : 'bg-sky-500/20 text-sky-400'
-        }`}
-      >
-        {t.status === 'active' ? 'Live' : t.status === 'completed' ? 'Done' : 'Setup'}
-      </div>
-      <ChevronRight size={16} className="text-slate-500 shrink-0" />
+      <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${statusCfg.cls}`}>
+        {statusCfg.label}
+      </span>
+      <ChevronRight size={14} strokeWidth={1.75} className="text-ios-l4 shrink-0" />
     </button>
+  );
+}
+
+function GlassGroup({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="mx-4 overflow-hidden"
+      style={{
+        background:       'rgba(255,255,255,0.06)',
+        backdropFilter:   'blur(40px) saturate(1.5)',
+        WebkitBackdropFilter: 'blur(40px) saturate(1.5)',
+        border:           '1px solid rgba(255,255,255,0.12)',
+        borderRadius:     '20px',
+        boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.18), 0 8px 24px -4px rgba(0,0,0,0.5)',
+      }}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -67,54 +83,84 @@ export function Home({
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
   );
   const active = sorted.filter(t => t.status === 'active');
-  const others = sorted.filter(t => t.status !== 'active');
+  const others  = sorted.filter(t => t.status !== 'active');
 
   return (
-    <div className="p-4 space-y-6">
-      <div className="pt-6">
-        <h1 className="text-3xl font-black text-white">Padel Tracker</h1>
-        <p className="text-slate-400 text-sm mt-1">Americano & Mexicano</p>
+    <div className="pb-4">
+      {/* Large title */}
+      <div className="px-4 pt-14 pb-6">
+        <h1 className="text-[34px] font-bold tracking-tight text-ios-l1 leading-none">Padel</h1>
+        <h1 className="text-[34px] font-bold tracking-tight text-ios-l2 leading-none">Tracker</h1>
       </div>
 
-      <button
-        onClick={onNewTournament}
-        className="w-full bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-white font-bold text-lg rounded-2xl py-5 flex items-center justify-center gap-3 transition-colors shadow-lg shadow-sky-500/25"
-      >
-        <Plus size={24} />
-        New Tournament
-      </button>
+      {/* New Tournament — glass CTA */}
+      <div className="px-4 mb-8">
+        <button
+          onClick={onNewTournament}
+          className="glass-btn-primary w-full text-white font-semibold text-[17px] py-4 flex items-center justify-center gap-2.5 transition-all duration-150 active:scale-[0.97]"
+        >
+          <Plus size={20} strokeWidth={2} />
+          New Tournament
+        </button>
+      </div>
 
+      {/* Live */}
       {active.length > 0 && (
-        <div>
-          <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-            Live
-          </h2>
-          <div className="space-y-3">
-            {active.map(t => (
-              <TournamentCard key={t.id} t={t} onResume={onResume} />
+        <div className="mb-6">
+          <SectionLabel>Live</SectionLabel>
+          <GlassGroup>
+            {active.map((t, i) => (
+              <div key={t.id}>
+                {i > 0 && <div className="mx-4 h-px bg-white/[0.08]" />}
+                <TournamentRow t={t} onResume={onResume} />
+              </div>
             ))}
-          </div>
+          </GlassGroup>
         </div>
       )}
 
+      {/* Recent */}
       {others.length > 0 && (
-        <div>
-          <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-            Recent
-          </h2>
-          <div className="space-y-3">
-            {others.slice(0, 5).map(t => (
-              <TournamentCard key={t.id} t={t} onResume={onResume} />
+        <div className="mb-6">
+          <SectionLabel>Recent</SectionLabel>
+          <GlassGroup>
+            {others.slice(0, 6).map((t, i) => (
+              <div key={t.id}>
+                {i > 0 && <div className="mx-4 h-px bg-white/[0.08]" />}
+                <TournamentRow t={t} onResume={onResume} />
+              </div>
             ))}
-          </div>
+          </GlassGroup>
         </div>
       )}
 
+      {/* Empty state */}
       {tournaments.length === 0 && (
-        <div className="text-center py-16 text-slate-500">
-          <Trophy size={48} className="mx-auto mb-4 opacity-30" />
-          <p className="font-medium">No tournaments yet.</p>
-          <p className="text-sm mt-1">Tap New Tournament to get started!</p>
+        <div className="px-4">
+          <div
+            className="p-8 text-center"
+            style={{
+              background:       'rgba(255,255,255,0.05)',
+              backdropFilter:   'blur(40px) saturate(1.5)',
+              WebkitBackdropFilter: 'blur(40px) saturate(1.5)',
+              border:           '1px solid rgba(255,255,255,0.10)',
+              borderRadius:     '24px',
+              boxShadow:        'inset 0 1px 0 0 rgba(255,255,255,0.15)',
+            }}
+          >
+            <div
+              className="w-16 h-16 rounded-full flex items-center justify-center text-2xl mx-auto mb-4"
+              style={{
+                background: 'rgba(10,132,255,0.15)',
+                border:     '1px solid rgba(10,132,255,0.25)',
+                boxShadow:  'inset 0 1px 0 0 rgba(255,255,255,0.20)',
+              }}
+            >
+              🎾
+            </div>
+            <p className="font-semibold text-ios-l1">No tournaments yet</p>
+            <p className="text-sm text-ios-l2 mt-1">Tap New Tournament to get started</p>
+          </div>
         </div>
       )}
     </div>
