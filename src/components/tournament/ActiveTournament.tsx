@@ -23,67 +23,79 @@ export function ActiveTournament({
   const [tab, setTab] = useState<Tab>('matches');
   const [editingMatch, setEditingMatch] = useState<{ roundNum: number; match: Match } | null>(null);
   const [showBroadcast, setShowBroadcast] = useState(false);
-  const [timerEndsAt, setTimerEndsAt] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number>(0);
-  const { getActiveTournament, completeRound } = useTournamentStore();
+  const {
+    getActiveTournament, completeRound,
+    activeTimerEndsAt, activeTimerForRound, setActiveTimer,
+  } = useTournamentStore();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const alarmFiredRef = useRef<number | null>(null); // tracks which round alarm has fired
+  const alarmFiredRef = useRef<number | null>(null);
+  const timerWasPositiveRef = useRef(false);
 
   const tournament = getActiveTournament();
 
-  // Auto-sync broadcast when tournament or timer changes
+  // Auto-sync broadcast — push immediately on completion, debounce otherwise
   useEffect(() => {
     if (!tournament) return;
     const stored = localStorage.getItem(`broadcast:${tournament.id}`);
     if (!stored) return;
     let parsed: { code: string; hostToken: string };
-    try {
-      parsed = JSON.parse(stored) as { code: string; hostToken: string };
-    } catch {
+    try { parsed = JSON.parse(stored) as { code: string; hostToken: string }; } catch { return; }
+
+    // Completed: push immediately so the TV never misses the final state
+    if (tournament.status === 'completed') {
+      updateBroadcast(parsed.code, parsed.hostToken, buildPayload(tournament, null));
       return;
     }
+
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      updateBroadcast(parsed.code, parsed.hostToken, buildPayload(tournament, timerEndsAt));
+      updateBroadcast(parsed.code, parsed.hostToken, buildPayload(tournament, activeTimerEndsAt));
     }, 400);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [tournament, timerEndsAt]);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [tournament, activeTimerEndsAt]);
 
-  // Auto-start timer when a new round begins (timed scoring mode only)
+  // Auto-start timer when active round changes (timed mode only)
   useEffect(() => {
     if (!tournament || tournament.scoringMode !== 'timed') return;
     const activeRound = tournament.rounds.find(r => r.status === 'active');
-    if (!activeRound) { setTimerEndsAt(null); return; }
-    // Resume persisted timer if still running, otherwise start fresh
-    const storageKey = `timer:${tournament.id}:${activeRound.roundNumber}`;
-    const stored = localStorage.getItem(storageKey);
-    const endsAt = (stored && new Date(stored).getTime() > Date.now())
-      ? stored
-      : new Date(Date.now() + tournament.roundDurationSec * 1000).toISOString();
-    localStorage.setItem(storageKey, endsAt);
-    setTimerEndsAt(endsAt);
+    if (!activeRound) { setActiveTimer(null, null); return; }
+
+    // Resume if the store already has a valid timer for THIS exact round
+    if (
+      activeTimerEndsAt &&
+      activeTimerForRound === activeRound.roundNumber &&
+      new Date(activeTimerEndsAt).getTime() > Date.now()
+    ) {
+      alarmFiredRef.current = null;
+      return;
+    }
+
+    // Start a fresh timer (new round, or expired/missing timer)
+    const endsAt = new Date(Date.now() + tournament.roundDurationSec * 1000).toISOString();
+    setActiveTimer(endsAt, activeRound.roundNumber);
     alarmFiredRef.current = null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tournament?.rounds.find(r => r.status === 'active')?.roundNumber]);
 
-  // Countdown tick
+  // Countdown tick — only fire alarm if countdown was witnessed transitioning to 0
   useEffect(() => {
-    if (!timerEndsAt) { setRemaining(0); return; }
+    if (!activeTimerEndsAt) { setRemaining(0); timerWasPositiveRef.current = false; return; }
     const tick = () => {
-      const r = (new Date(timerEndsAt).getTime() - Date.now()) / 1000;
+      const r = (new Date(activeTimerEndsAt).getTime() - Date.now()) / 1000;
       setRemaining(r);
+      if (r > 0) timerWasPositiveRef.current = true;
       if (r <= 0 && alarmFiredRef.current !== -1) {
         alarmFiredRef.current = -1;
-        playAlarm();
-        setTimerEndsAt(null);
+        if (timerWasPositiveRef.current) playAlarm(); // skip alarm if restored already-expired
+        timerWasPositiveRef.current = false;
+        setActiveTimer(null, null);
       }
     };
     tick();
     const id = setInterval(tick, 500);
     return () => clearInterval(id);
-  }, [timerEndsAt]);
+  }, [activeTimerEndsAt]);
 
   if (!tournament) {
     return (
@@ -130,7 +142,7 @@ export function ActiveTournament({
               <Tv size={15} />
               <span className="text-xs font-medium">TV</span>
             </button>
-            {timerEndsAt && remaining > 0 && (
+            {activeTimerEndsAt && remaining > 0 && (
               <div
                 className="px-3 py-1.5 rounded-full"
                 style={{

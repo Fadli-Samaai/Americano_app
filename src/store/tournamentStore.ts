@@ -17,10 +17,13 @@ import { computeStandings } from '../engine/standings';
 interface TournamentStore {
   tournaments: Tournament[];
   activeTournamentId: string | null;
+  activeTimerEndsAt: string | null;
+  activeTimerForRound: number | null;
 
   createTournament: (t: Omit<Tournament, 'id' | 'rounds' | 'status'>) => string;
   startTournament: (id: string) => void;
   setActiveTournament: (id: string | null) => void;
+  setActiveTimer: (endsAt: string | null, roundNumber: number | null) => void;
   updateScore: (
     tournamentId: string,
     roundNum: number,
@@ -39,6 +42,10 @@ export const useTournamentStore = create<TournamentStore>()(
     (set, get) => ({
       tournaments: [],
       activeTournamentId: null,
+      activeTimerEndsAt: null,
+      activeTimerForRound: null,
+
+      setActiveTimer: (endsAt, roundNumber) => set({ activeTimerEndsAt: endsAt, activeTimerForRound: roundNumber }),
 
       createTournament: (data) => {
         const id = crypto.randomUUID();
