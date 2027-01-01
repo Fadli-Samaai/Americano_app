@@ -43,28 +43,20 @@ export function InstallModal({ installPrompt, onClose }: Props) {
 
   async function handleInstall() {
     if (installPrompt) {
-      // Android / Chrome — trigger the native prompt
+      // Android Chrome — trigger the native install dialog
       await installPrompt.prompt();
       const { outcome } = await installPrompt.userChoice;
       if (outcome === 'accepted') { onClose(); return; }
-    } else if (ios && navigator.share) {
-      // iOS Safari — open the share sheet so user can tap "Add to Home Screen"
+    } else if (navigator.share) {
+      // iOS Safari / Samsung — open the system share sheet
       try {
         await navigator.share({ title: "Let's Play Americano", url: window.location.href });
       } catch {
-        // user cancelled share sheet — that's fine, keep modal open
+        // user cancelled — keep modal open so they can follow the steps
       }
-      return;
     }
-    // Fallback: just close (steps are visible)
-    dismiss();
+    // No action taken: keep modal open so the steps remain visible
   }
-
-  const installLabel = installPrompt
-    ? 'Install Now'
-    : ios
-      ? 'Open Share Menu'
-      : 'How to Install';
 
   return (
     <div
@@ -135,7 +127,7 @@ export function InstallModal({ installPrompt, onClose }: Props) {
           onClick={handleInstall}
           className="glass-btn-primary mt-5 w-full py-2.5 rounded-2xl text-white text-sm font-semibold"
         >
-          {installLabel}
+          Install
         </button>
       </div>
     </div>
