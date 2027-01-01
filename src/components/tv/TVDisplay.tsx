@@ -337,9 +337,9 @@ export function TVDisplay({ code, onBack }: Props) {
     )[0] ?? null;
 
     const podiumItems: Array<{ entry: typeof top1; rank: 1 | 2 | 3; medal: string; platformH: string }> = [
-      { entry: top2, rank: 2, medal: '🥈', platformH: '80px' },
-      { entry: top1, rank: 1, medal: '🥇', platformH: '116px' },
-      { entry: top3, rank: 3, medal: '🥉', platformH: '56px' },
+      { entry: top2, rank: 2, medal: '🥈', platformH: '160px' },
+      { entry: top1, rank: 1, medal: '🥇', platformH: '224px' },
+      { entry: top3, rank: 3, medal: '🥉', platformH: '128px' },
     ];
 
     return (
@@ -439,61 +439,61 @@ export function TVDisplay({ code, onBack }: Props) {
             </div>
 
             {/* Podium */}
-            <div className="flex-1 flex flex-col items-center justify-end px-8 pb-4 pt-8 relative z-10">
-              <div className="flex items-end justify-center gap-3 w-full max-w-sm">
+            <div className="flex-1 flex flex-col items-center justify-center px-6 py-6 relative z-10">
+              <div className="grid grid-cols-3 items-end gap-4 w-full max-w-[540px] mx-auto">
                 {podiumItems.map(({ entry, rank, medal, platformH }) => {
                   if (!entry) return null;
                   const rankColor = RANK_COLORS[rank];
                   const playerName = payload.players.find(p => p.id === entry.playerId)?.name ?? entry.playerId;
                   const diff = pointDiffs[entry.playerId] ?? 0;
+                  const isFirst = rank === 1;
                   return (
-                    <div key={entry.playerId} className="flex flex-col items-center" style={{ flex: rank === 1 ? '1.2' : '1' }}>
-                      {/* Name + medal above platform */}
-                      <div className="flex flex-col items-center mb-2 text-center">
-                        <span style={{ fontSize: rank === 1 ? '32px' : '24px' }}>{medal}</span>
+                    <div key={entry.playerId} className="flex flex-col items-center">
+                      {/* Above-platform info */}
+                      <div className="flex flex-col items-center mb-3 text-center px-1">
+                        <span style={{ fontSize: isFirst ? '40px' : '28px', lineHeight: 1 }}>{medal}</span>
                         <p
-                          className="font-bold truncate w-full text-center"
-                          style={{
-                            fontSize: rank === 1 ? '18px' : '14px',
-                            color: rank === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.80)',
-                            marginTop: '4px',
-                          }}
+                          className="font-bold truncate w-full text-center mt-2"
+                          style={{ fontSize: isFirst ? '20px' : '15px', color: isFirst ? '#fff' : 'rgba(255,255,255,0.82)' }}
                         >
                           {playerName.split(' ')[0]}
                         </p>
                         <p
                           className="font-black tabular-nums"
-                          style={{
-                            fontSize: rank === 1 ? '32px' : '24px',
-                            color: rankColor,
-                            lineHeight: 1.1,
-                            marginTop: '2px',
-                          }}
+                          style={{ fontSize: isFirst ? '38px' : '26px', color: rankColor, lineHeight: 1.1, marginTop: '2px' }}
                         >
                           {entry.totalPoints}
                         </p>
-                        <p style={{ fontSize: '10px', color: 'rgba(255,255,255,0.28)', marginTop: '2px' }}>pts</p>
+                        <p style={{ fontSize: '10px', color: 'rgba(255,255,255,0.30)', marginTop: '1px' }}>pts</p>
                       </div>
 
                       {/* Platform */}
                       <div
-                        className="w-full rounded-t-2xl flex flex-col items-center justify-end pb-3"
+                        className="w-full rounded-t-2xl flex flex-col items-center justify-end pb-4 gap-1"
                         style={{
                           height: platformH,
-                          background: `linear-gradient(180deg, ${rankColor}22 0%, ${rankColor}0A 100%)`,
-                          border: `1px solid ${rankColor}35`,
+                          background: `linear-gradient(180deg, ${rankColor}28 0%, ${rankColor}0C 100%)`,
+                          border: `1px solid ${rankColor}40`,
                           borderBottom: 'none',
-                          boxShadow: `inset 0 1px 0 0 ${rankColor}40, 0 -4px 24px -4px ${rankColor}22`,
+                          boxShadow: `inset 0 1px 0 0 ${rankColor}50, 0 -6px 32px -4px ${rankColor}25`,
                         }}
                       >
+                        {isFirst && (
+                          <span
+                            className="font-black tracking-widest uppercase"
+                            style={{ fontSize: '11px', color: `${rankColor}CC`, letterSpacing: '0.15em' }}
+                          >
+                            CHAMPION
+                          </span>
+                        )}
                         <span
                           className="font-black tabular-nums"
-                          style={{ fontSize: '13px', color: `${rankColor}99`, letterSpacing: '0.05em' }}
+                          style={{ fontSize: '15px', color: `${rankColor}80`, letterSpacing: '0.05em' }}
                         >
                           #{rank}
                         </span>
                         {diff !== 0 && (
-                          <span style={{ fontSize: '10px', color: diff > 0 ? '#30D158' : '#FF375F', marginTop: '1px' }}>
+                          <span style={{ fontSize: '10px', color: diff > 0 ? '#30D158' : '#FF375F' }}>
                             {diff > 0 ? '+' : ''}{diff}
                           </span>
                         )}
@@ -598,7 +598,11 @@ export function TVDisplay({ code, onBack }: Props) {
               >
                 {['RANK', 'PLAYER', 'RECORD', 'AVG', 'DIFF', 'TOTAL PTS'].map(h => (
                   <p key={h} className="text-[10px] font-black tracking-widest uppercase"
-                    style={{ color: 'rgba(255,255,255,0.28)', textAlign: h === 'PLAYER' ? 'left' : 'right' }}>
+                    style={{
+                      color: 'rgba(255,255,255,0.28)',
+                      textAlign: h === 'PLAYER' ? 'left' : 'right',
+                      paddingLeft: h === 'PLAYER' ? '14px' : undefined,
+                    }}>
                     {h}
                   </p>
                 ))}
@@ -656,10 +660,17 @@ export function TVDisplay({ code, onBack }: Props) {
               </div>
             </div>
 
-            {/* Chart */}
-            <div className="flex-1 min-h-0 flex flex-col">
+            {/* Chart — glass card matching standings */}
+            <div
+              className="flex-1 min-h-0 rounded-2xl overflow-hidden flex flex-col p-5"
+              style={{
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.09)',
+                boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.09)',
+              }}
+            >
               <p
-                className="text-[10px] font-black tracking-[0.20em] uppercase mb-2 shrink-0"
+                className="text-[10px] font-black tracking-[0.20em] uppercase mb-3 shrink-0"
                 style={{ color: 'rgba(255,255,255,0.28)' }}
               >
                 Cumulative Points
