@@ -31,7 +31,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     environmentMatchGlobs: [
-      ['src/**/*.ui.test.tsx', 'jsdom'],
+      ['src/**/*.ui.test.tsx', 'happy-dom'],
     ],
     setupFiles: ['./src/test/setup.ts'],
   }
