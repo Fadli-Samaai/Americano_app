@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTournamentStore } from '../../store/tournamentStore';
 import { ScoreInput } from './ScoreInput';
 import { Leaderboard } from './Leaderboard';
 import { Podium } from './Podium';
+import { BroadcastModal } from './BroadcastModal';
 import { computeStandings } from '../../engine/standings';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { ChevronRight, Users } from 'lucide-react';
+import { ChevronRight, Users, Tv } from 'lucide-react';
+import { updateBroadcast, buildPayload } from '../../services/broadcast';
 import type { Match } from '../../types';
 
 type Tab = 'matches' | 'standings';
@@ -19,9 +21,31 @@ export function ActiveTournament({
 }) {
   const [tab, setTab] = useState<Tab>('matches');
   const [editingMatch, setEditingMatch] = useState<{ roundNum: number; match: Match } | null>(null);
+  const [showBroadcast, setShowBroadcast] = useState(false);
   const { getActiveTournament, completeRound } = useTournamentStore();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const tournament = getActiveTournament();
+
+  // Auto-sync broadcast when tournament changes
+  useEffect(() => {
+    if (!tournament) return;
+    const stored = localStorage.getItem(`broadcast:${tournament.id}`);
+    if (!stored) return;
+    let parsed: { code: string; hostToken: string };
+    try {
+      parsed = JSON.parse(stored) as { code: string; hostToken: string };
+    } catch {
+      return;
+    }
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      updateBroadcast(parsed.code, parsed.hostToken, buildPayload(tournament));
+    }, 400);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [tournament]);
 
   if (!tournament) {
     return (
@@ -60,20 +84,29 @@ export function ActiveTournament({
             </h1>
             <p className="text-sm text-ios-l2 capitalize">{tournament.format}</p>
           </div>
-          {activeRound && (
-            <div
-              className="px-3 py-1.5 mt-0.5 rounded-full"
-              style={{
-                background: 'rgba(10,132,255,0.15)',
-                border: '1px solid rgba(10,132,255,0.25)',
-                boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.15)',
-              }}
+          <div className="flex items-center gap-2 mt-0.5">
+            <button
+              onClick={() => setShowBroadcast(true)}
+              className="glass-pill flex items-center gap-1.5 px-3 py-1.5 text-sm text-white"
             >
-              <span className="text-ios-blue font-semibold text-sm font-tabular">
-                {activeRound.roundNumber} / {tournament.totalRounds}
-              </span>
-            </div>
-          )}
+              <Tv size={15} />
+              <span className="text-xs font-medium">TV</span>
+            </button>
+            {activeRound && (
+              <div
+                className="px-3 py-1.5 rounded-full"
+                style={{
+                  background: 'rgba(10,132,255,0.15)',
+                  border: '1px solid rgba(10,132,255,0.25)',
+                  boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.15)',
+                }}
+              >
+                <span className="text-ios-blue font-semibold text-sm font-tabular">
+                  {activeRound.roundNumber} / {tournament.totalRounds}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
         <SegmentedControl
           options={[{ id: 'matches', label: 'Matches' }, { id: 'standings', label: 'Standings' }]}
@@ -236,6 +269,11 @@ export function ActiveTournament({
           </div>
         )}
       </div>
+
+      {/* Broadcast modal */}
+      {showBroadcast && (
+        <BroadcastModal tournament={tournament} onClose={() => setShowBroadcast(false)} />
+      )}
 
       {/* Bottom sheet overlay */}
       {editingMatch && (

@@ -4,16 +4,20 @@ import { TournamentSetup } from './components/setup/TournamentSetup';
 import { ActiveTournament } from './components/tournament/ActiveTournament';
 import { HistoryScreen } from './components/HistoryScreen';
 import { HeadToHeadView } from './components/HeadToHeadView';
+import { TVCodeEntry } from './components/tv/TVCodeEntry';
+import { TVDisplay } from './components/tv/TVDisplay';
 import { InstallModal, shouldShowInstallModal, markInstallModalSeen } from './components/InstallModal';
 import { useTournamentStore } from './store/tournamentStore';
 import { Home as HomeIcon, Play, Clock, Plus } from 'lucide-react';
 
-type Screen = 'home' | 'setup' | 'play' | 'history' | 'headToHead';
+type Screen = 'home' | 'setup' | 'play' | 'history' | 'headToHead' | 'tv';
 
-const VALID_SCREENS = new Set<Screen>(['home', 'setup', 'play', 'history', 'headToHead']);
+const VALID_SCREENS = new Set<Screen>(['home', 'setup', 'play', 'history', 'headToHead', 'tv']);
 
 function hashToScreen(hash: string): Screen {
-  const s = hash.replace('#', '') as Screen;
+  const h = hash.replace('#', '');
+  if (h === 'tv' || h.startsWith('tv/')) return 'tv';
+  const s = h as Screen;
   return VALID_SCREENS.has(s) ? s : 'home';
 }
 
@@ -28,14 +32,19 @@ export default function App() {
   const [screen, setScreenState] = useState<Screen>(() => hashToScreen(window.location.hash));
   const [h2hInitialPlayerId, setH2hInitialPlayerId] = useState<string | null>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
+  const [tvCode, setTvCode] = useState<string | null>(() => {
+    const h = window.location.hash.replace('#', '');
+    return h.startsWith('tv/') ? h.slice(3).toUpperCase() : null;
+  });
   const { setActiveTournament, tournaments } = useTournamentStore();
-  const showNav = screen !== 'setup' && screen !== 'headToHead';
+  const showNav = screen !== 'setup' && screen !== 'headToHead' && screen !== 'tv';
 
   const isInstalled =
     window.matchMedia('(display-mode: standalone)').matches ||
     !!(navigator as { standalone?: boolean }).standalone;
 
   function setScreen(s: Screen) {
+    if (s !== 'tv') setTvCode(null);
     window.location.hash = s === 'home' ? '' : s;
     setScreenState(s);
   }
@@ -59,7 +68,13 @@ export default function App() {
     if (shouldShowInstallModal()) setShowInstallModal(true);
 
     function onHashChange() {
+      const h = window.location.hash.replace('#', '');
       setScreenState(hashToScreen(window.location.hash));
+      if (h.startsWith('tv/')) {
+        setTvCode(h.slice(3).toUpperCase());
+      } else if (h === 'tv') {
+        setTvCode(null);
+      }
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -116,6 +131,11 @@ export default function App() {
               initialPlayerAId={h2hInitialPlayerId ?? undefined}
               onClose={() => setScreen('home')}
             />
+          )}
+          {screen === 'tv' && (
+            tvCode
+              ? <TVDisplay code={tvCode} onBack={() => { setTvCode(null); setScreen('home'); }} />
+              : <TVCodeEntry onJoin={(c) => { setTvCode(c); window.location.hash = `tv/${c}`; }} onBack={() => setScreen('home')} />
           )}
         </div>
       </div>
