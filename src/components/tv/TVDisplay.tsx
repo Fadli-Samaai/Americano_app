@@ -79,7 +79,7 @@ function findHighestMatch(rounds: BroadcastPayload['rounds']): {
   return best;
 }
 
-// ── Sparkline ────────────────────────────────────────────────────
+// ── Sparkline (live standings) ────────────────────────────────────
 function Sparkline({ scores, color = '#0A84FF' }: { scores: number[]; color?: string }) {
   if (scores.length < 2) return null;
   const W = 56, H = 22;
@@ -99,7 +99,97 @@ function Sparkline({ scores, color = '#0A84FF' }: { scores: number[]; color?: st
   );
 }
 
-// ── TV-scale cumulative performance chart ─────────────────────────
+// ── Metallic SVG Trophy ───────────────────────────────────────────
+function TrophySvg({ rank, className }: { rank: 1 | 2 | 3; className?: string }) {
+  const gid = `tg${rank}`;
+  const shid = `ts${rank}`;
+  const cfg = {
+    1: { a: '#FFF3A3', b: '#D4AF37', c: '#8B6914', hi: 'rgba(255,255,220,0.55)' },
+    2: { a: '#F4F4F4', b: '#B8B8B8', c: '#6A6A6A', hi: 'rgba(255,255,255,0.55)' },
+    3: { a: '#F2B07A', b: '#C07030', c: '#7A3A18', hi: 'rgba(255,210,170,0.50)' },
+  }[rank];
+  return (
+    <svg viewBox="0 0 100 96" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+      <defs>
+        <linearGradient id={gid} x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0%" stopColor={cfg.a} />
+          <stop offset="50%" stopColor={cfg.b} />
+          <stop offset="100%" stopColor={cfg.c} />
+        </linearGradient>
+        <linearGradient id={shid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.18)" />
+          <stop offset="100%" stopColor="rgba(0,0,0,0.0)" />
+        </linearGradient>
+      </defs>
+      {/* Cup body */}
+      <path d="M 18 10 L 82 10 L 72 68 Q 60 74 50 74 Q 40 74 28 68 Z" fill={`url(#${gid})`} />
+      {/* Cup inner sheen */}
+      <path d="M 18 10 L 82 10 L 78 10" stroke={cfg.hi} strokeWidth="2.5" strokeLinecap="round" />
+      {/* Left edge highlight */}
+      <path d="M 21 14 Q 20 22 22 42 L 25 64" stroke="rgba(255,255,255,0.20)" strokeWidth="3" strokeLinecap="round" fill="none" />
+      {/* Left handle */}
+      <path d="M 19 30 Q 3 30 3 47 Q 3 60 19 56" stroke={`url(#${gid})`} strokeWidth="7" strokeLinecap="round" fill="none" />
+      {/* Right handle */}
+      <path d="M 81 30 Q 97 30 97 47 Q 97 60 81 56" stroke={`url(#${gid})`} strokeWidth="7" strokeLinecap="round" fill="none" />
+      {/* Stem */}
+      <rect x="43" y="74" width="14" height="12" fill={`url(#${gid})`} />
+      <rect x="43" y="74" width="4" height="12" fill="rgba(255,255,255,0.16)" />
+      {/* Base */}
+      <rect x="22" y="86" width="56" height="10" rx="3" fill={`url(#${gid})`} />
+      <rect x="22" y="86" width="56" height="3.5" rx="2" fill={`url(#${shid})`} />
+      {/* Rank number shadow */}
+      <text x="51" y="48" textAnchor="middle" dominantBaseline="middle"
+        fontSize="30" fontWeight="900" fill="rgba(0,0,0,0.38)"
+        style={{ fontFamily: 'ui-sans-serif, system-ui, sans-serif' }}>
+        {rank}
+      </text>
+      {/* Rank number highlight */}
+      <text x="50" y="47" textAnchor="middle" dominantBaseline="middle"
+        fontSize="30" fontWeight="900" fill="rgba(255,255,255,0.14)"
+        style={{ fontFamily: 'ui-sans-serif, system-ui, sans-serif' }}>
+        {rank}
+      </text>
+    </svg>
+  );
+}
+
+// ── Laurel branch SVG decoration ─────────────────────────────────
+function LaurelBranch({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none"
+      style={{ transform: flip ? 'scaleX(-1)' : undefined, opacity: 0.65, flexShrink: 0 }}>
+      <path d="M 32 30 Q 22 20 17 4" stroke="#D4AF37" strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.6" />
+      <ellipse cx="28" cy="26" rx="5.5" ry="2.4" transform="rotate(-42 28 26)" fill="#D4AF37" opacity="0.52" />
+      <ellipse cx="24" cy="20" rx="5" ry="2.2" transform="rotate(-56 24 20)" fill="#D4AF37" opacity="0.46" />
+      <ellipse cx="21" cy="14" rx="4.5" ry="2" transform="rotate(-66 21 14)" fill="#D4AF37" opacity="0.40" />
+      <ellipse cx="19" cy="9" rx="4" ry="1.8" transform="rotate(-76 19 9)" fill="#D4AF37" opacity="0.34" />
+      <ellipse cx="17" cy="4" rx="3.5" ry="1.5" transform="rotate(-84 17 4)" fill="#D4AF37" opacity="0.28" />
+    </svg>
+  );
+}
+
+// ── Gold confetti (metallic flakes only) ─────────────────────────
+const CONFETTI: Array<{ x: string; y: string; w: number; h: number; rot: number; color: string; opacity: number }> = [
+  { x: '4%',  y: '7%',  w: 8,  h: 3,  rot: -30, color: '#F5D061', opacity: 0.75 },
+  { x: '11%', y: '3%',  w: 5,  h: 12, rot: 16,  color: '#D4AF37', opacity: 0.55 },
+  { x: '19%', y: '13%', w: 8,  h: 3,  rot: 48,  color: '#FFF2B2', opacity: 0.62 },
+  { x: '2%',  y: '27%', w: 5,  h: 12, rot: -10, color: '#9A7B2C', opacity: 0.38 },
+  { x: '27%', y: '6%',  w: 8,  h: 3,  rot: -22, color: '#F5D061', opacity: 0.70 },
+  { x: '37%', y: '2%',  w: 5,  h: 12, rot: 34,  color: '#D4AF37', opacity: 0.50 },
+  { x: '44%', y: '11%', w: 8,  h: 3,  rot: 22,  color: '#FFF2B2', opacity: 0.58 },
+  { x: '8%',  y: '49%', w: 5,  h: 12, rot: -44, color: '#F5D061', opacity: 0.40 },
+  { x: '33%', y: '54%', w: 8,  h: 3,  rot: -12, color: '#D4AF37', opacity: 0.33 },
+  { x: '47%', y: '43%', w: 5,  h: 12, rot: 58,  color: '#9A7B2C', opacity: 0.30 },
+  { x: '2%',  y: '71%', w: 8,  h: 3,  rot: 36,  color: '#FFF2B2', opacity: 0.46 },
+  { x: '41%', y: '77%', w: 5,  h: 12, rot: -26, color: '#F5D061', opacity: 0.38 },
+  { x: '21%', y: '87%', w: 8,  h: 3,  rot: 14,  color: '#D4AF37', opacity: 0.32 },
+  { x: '14%', y: '34%', w: 8,  h: 3,  rot: -55, color: '#F5D061', opacity: 0.62 },
+  { x: '39%', y: '24%', w: 5,  h: 12, rot: 30,  color: '#9A7B2C', opacity: 0.42 },
+  { x: '6%',  y: '60%', w: 8,  h: 3,  rot: 18,  color: '#FFF2B2', opacity: 0.36 },
+  { x: '29%', y: '40%', w: 8,  h: 3,  rot: -40, color: '#D4AF37', opacity: 0.44 },
+];
+
+// ── TV Performance Chart — glow lines + glass pill labels ─────────
 type StandingEntry = BroadcastPayload['standings'][number];
 
 function TVPerformanceChart({
@@ -113,13 +203,13 @@ function TVPerformanceChart({
   if (scoredRounds.length < 2) {
     return (
       <div className="flex items-center justify-center h-full">
-        <p style={{ color: 'rgba(255,255,255,0.25)', fontSize: '13px' }}>Not enough rounds to chart</p>
+        <p style={{ color: 'rgba(255,255,255,0.22)', fontSize: '13px' }}>Not enough rounds to chart</p>
       </div>
     );
   }
 
   const W = 620, H = 200;
-  const PL = 36, PR = 96, PT = 14, PB = 40;
+  const PL = 36, PR = 116, PT = 10, PB = 34;
   const cW = W - PL - PR, cH = H - PT - PB;
 
   const series = (standings as StandingEntry[]).slice(0, 10).map(s => {
@@ -148,14 +238,37 @@ function TVPerformanceChart({
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ overflow: 'visible' }}>
-      {/* Grid */}
+      <defs>
+        {/* Per-player glow filters (top 3 only) */}
+        {series.slice(0, 3).map(s => {
+          const sid = `gf${s.playerId.replace(/[^a-z0-9]/gi, '')}`;
+          return (
+            <filter key={sid} id={sid} x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          );
+        })}
+        {/* Per-player area fill gradients */}
+        {series.map(s => {
+          const aid = `ag${s.playerId.replace(/[^a-z0-9]/gi, '')}`;
+          return (
+            <linearGradient key={aid} id={aid} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={s.color} stopOpacity="0.16" />
+              <stop offset="100%" stopColor={s.color} stopOpacity="0" />
+            </linearGradient>
+          );
+        })}
+      </defs>
+
+      {/* Y grid + labels */}
       {yTicks.map(t => (
         <g key={t}>
-          <line
-            x1={PL} y1={PT + cH * (1 - t)}
-            x2={W - PR} y2={PT + cH * (1 - t)}
-            stroke="rgba(255,255,255,0.06)" strokeWidth="1"
-          />
+          <line x1={PL} y1={PT + cH * (1 - t)} x2={W - PR} y2={PT + cH * (1 - t)}
+            stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
           <text x={PL - 6} y={PT + cH * (1 - t) + 4}
             textAnchor="end" fontSize="10" fill="rgba(255,255,255,0.22)">
             {Math.round(maxPts * t)}
@@ -163,36 +276,59 @@ function TVPerformanceChart({
         </g>
       ))}
 
-      {/* X-axis labels: "Round N" */}
+      {/* X-axis: Round N labels */}
       {scoredRounds.map((r, i) => (
-        <text key={i} x={toX(i)} y={H - 8}
-          textAnchor="middle" fontSize="10" fill="rgba(255,255,255,0.32)">
+        <text key={i} x={toX(i)} y={H - 6}
+          textAnchor="middle" fontSize="10" fill="rgba(255,255,255,0.28)">
           Round {r.roundNumber}
         </text>
       ))}
 
-      {/* Player lines */}
+      {/* Area fills — render below lines */}
+      {series.map(s => {
+        const aid = `ag${s.playerId.replace(/[^a-z0-9]/gi, '')}`;
+        const areaPoints = s.pts.map((p, i) => `${toX(i).toFixed(1)},${toY(p).toFixed(1)}`).join(' ');
+        const fX = toX(0).toFixed(1);
+        const lX = toX(s.pts.length - 1).toFixed(1);
+        const bY = (PT + cH).toFixed(1);
+        return (
+          <polygon key={s.playerId}
+            points={`${fX},${bY} ${areaPoints} ${lX},${bY}`}
+            fill={`url(#${aid})`} />
+        );
+      })}
+
+      {/* Lines + glow + endpoint pill labels */}
       {series.map((s, rank) => {
         const isTop = rank < 3;
+        const sid = `gf${s.playerId.replace(/[^a-z0-9]/gi, '')}`;
         const linePoints = s.pts.map((p, i) => `${toX(i).toFixed(1)},${toY(p).toFixed(1)}`).join(' ');
         const lastX = toX(s.pts.length - 1);
         const lastY = toY(s.pts[s.pts.length - 1] ?? 0);
+        const pillW = Math.min(s.name.length * 6.5 + 16, 92);
         return (
           <g key={s.playerId}>
-            <polyline
-              points={linePoints}
-              fill="none"
-              stroke={s.color}
-              strokeWidth={isTop ? 2.5 : 1.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity={isTop ? 1 : 0.38}
-            />
+            {/* Soft glow layer */}
+            {isTop && (
+              <polyline points={linePoints} fill="none" stroke={s.color}
+                strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"
+                opacity="0.22" filter={`url(#${sid})`} />
+            )}
+            {/* Main line */}
+            <polyline points={linePoints} fill="none" stroke={s.color}
+              strokeWidth={isTop ? 2.5 : 1.5} strokeLinecap="round" strokeLinejoin="round"
+              opacity={isTop ? 1 : 0.38} />
+            {/* Endpoint dot */}
             <circle cx={lastX} cy={lastY} r={isTop ? 3.5 : 2.5}
               fill={s.color} opacity={isTop ? 1 : 0.5} />
-            <text x={lastX + 6} y={lastY + 4}
-              fontSize={isTop ? 11 : 9} fill={s.color}
-              opacity={isTop ? 1 : 0.5}>
+            {/* Glass pill label */}
+            <rect x={lastX + 6} y={lastY - 9} width={pillW} height={18} rx={9}
+              fill={`${s.color}20`} stroke={s.color} strokeWidth="0.75"
+              strokeOpacity={isTop ? 0.6 : 0.25} opacity={isTop ? 1 : 0.42} />
+            <text x={lastX + 6 + pillW / 2} y={lastY + 4.5}
+              textAnchor="middle" fontSize={isTop ? 9.5 : 8.5}
+              fill="rgba(255,255,255,0.90)" fontWeight={isTop ? '700' : '500'}
+              opacity={isTop ? 1 : 0.42}>
               {s.name}
             </text>
           </g>
@@ -201,22 +337,6 @@ function TVPerformanceChart({
     </svg>
   );
 }
-
-// ── Confetti particles (static decorative SVG) ────────────────────
-const CONFETTI: Array<{ x: string; y: string; w: number; h: number; rot: number; color: string; shape: 'rect' | 'circle' }> = [
-  { x: '8%',  y: '12%', w: 10, h: 5,  rot: -25, color: '#FFD60A', shape: 'rect' },
-  { x: '15%', y: '6%',  w: 7,  h: 7,  rot: 0,   color: '#0A84FF', shape: 'circle' },
-  { x: '22%', y: '18%', w: 12, h: 4,  rot: 40,  color: '#30D158', shape: 'rect' },
-  { x: '4%',  y: '35%', w: 8,  h: 8,  rot: 0,   color: '#FF375F', shape: 'circle' },
-  { x: '30%', y: '9%',  w: 9,  h: 4,  rot: -15, color: '#FFD60A', shape: 'rect' },
-  { x: '40%', y: '5%',  w: 6,  h: 6,  rot: 0,   color: '#BF5AF2', shape: 'circle' },
-  { x: '12%', y: '55%', w: 10, h: 4,  rot: 60,  color: '#FF9F0A', shape: 'rect' },
-  { x: '45%', y: '14%', w: 8,  h: 3,  rot: 20,  color: '#0A84FF', shape: 'rect' },
-  { x: '3%',  y: '70%', w: 7,  h: 7,  rot: 0,   color: '#FFD60A', shape: 'circle' },
-  { x: '35%', y: '75%', w: 11, h: 4,  rot: -35, color: '#30D158', shape: 'rect' },
-  { x: '20%', y: '85%', w: 6,  h: 6,  rot: 0,   color: '#FF375F', shape: 'circle' },
-  { x: '48%', y: '80%', w: 9,  h: 3,  rot: 55,  color: '#FFD60A', shape: 'rect' },
-];
 
 // ── Main component ───────────────────────────────────────────────
 export function TVDisplay({ code, onBack }: Props) {
@@ -322,73 +442,150 @@ export function TVDisplay({ code, onBack }: Props) {
     ? 'drop-shadow-[0_0_45px_rgba(255,159,10,0.40)]'
     : 'drop-shadow-[0_0_45px_rgba(255,255,255,0.22)]';
 
-  // ── COMPLETED: full-screen widescreen scoreboard ────────────────
+  // ─────────────────────────────────────────────────────────────────
+  // ── COMPLETED ────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────
   if (payload.status === 'completed') {
     const pointDiffs = computePointDiffs(payload.rounds, payload.players);
     const highestMatch = findHighestMatch(payload.rounds);
-
     const top1 = payload.standings[0] ?? null;
     const top2 = payload.standings[1] ?? null;
     const top3 = payload.standings[2] ?? null;
-
-    // Best point differential (among all players)
     const bestDiffEntry = [...payload.standings].sort(
       (a, b) => (pointDiffs[b.playerId] ?? 0) - (pointDiffs[a.playerId] ?? 0)
     )[0] ?? null;
 
-    const podiumItems: Array<{ entry: typeof top1; rank: 1 | 2 | 3; medal: string; platformH: string }> = [
-      { entry: top2, rank: 2, medal: '🥈', platformH: '160px' },
-      { entry: top1, rank: 1, medal: '🥇', platformH: '224px' },
-      { entry: top3, rank: 3, medal: '🥉', platformH: '128px' },
+    // pedestal configs: [left=2nd, center=1st, right=3rd]
+    const pedestals: Array<{
+      entry: typeof top1;
+      rank: 1 | 2 | 3;
+      h: number;
+      roundedClass: string;
+      bg: string;
+      border: string;
+      shadow: string;
+      nameSz: string;
+      ptsSz: string;
+      ptsColor: string;
+      zClass: string;
+    }> = [
+      {
+        entry: top2, rank: 2, h: 185,
+        roundedClass: 'rounded-tl-2xl',
+        bg: 'linear-gradient(180deg, rgba(195,195,210,0.16) 0%, rgba(100,100,120,0.28) 100%)',
+        border: '1px solid rgba(255,255,255,0.20)',
+        shadow: 'inset 0 1px 0 0 rgba(255,255,255,0.40), 0 20px 40px rgba(0,0,0,0.65)',
+        nameSz: 'text-lg', ptsSz: 'text-3xl', ptsColor: 'rgba(235,235,245,0.95)',
+        zClass: 'z-0',
+      },
+      {
+        entry: top1, rank: 1, h: 240,
+        roundedClass: 'rounded-t-2xl',
+        bg: 'linear-gradient(180deg, rgba(212,175,55,0.24) 0%, rgba(160,120,20,0.16) 60%, rgba(100,70,10,0.28) 100%)',
+        border: '1px solid rgba(212,175,55,0.38)',
+        shadow: 'inset 0 1px 0 0 rgba(255,235,160,0.50), 0 20px 48px rgba(0,0,0,0.70)',
+        nameSz: 'text-2xl', ptsSz: 'text-5xl', ptsColor: '#F5D061',
+        zClass: 'z-10',
+      },
+      {
+        entry: top3, rank: 3, h: 155,
+        roundedClass: 'rounded-tr-2xl',
+        bg: 'linear-gradient(180deg, rgba(200,112,58,0.16) 0%, rgba(140,60,20,0.28) 100%)',
+        border: '1px solid rgba(200,112,58,0.28)',
+        shadow: 'inset 0 1px 0 0 rgba(255,190,130,0.35), 0 20px 40px rgba(0,0,0,0.65)',
+        nameSz: 'text-lg', ptsSz: 'text-3xl', ptsColor: '#E8A06C',
+        zClass: 'z-0',
+      },
     ];
+
+    // trophy sizes
+    const trophySizes: Record<1 | 2 | 3, number> = { 1: 112, 2: 80, 3: 80 };
+    const trophyGlows: Record<1 | 2 | 3, string> = {
+      1: 'drop-shadow(0 0 28px rgba(245,208,97,0.48))',
+      2: 'drop-shadow(0 0 18px rgba(200,200,220,0.35))',
+      3: 'drop-shadow(0 0 18px rgba(200,112,58,0.38))',
+    };
 
     return (
       <div
         className="text-white w-screen h-[100dvh] flex flex-col overflow-hidden"
         style={{ background: '#06080C' }}
       >
-        {/* ── Top bar ─────────────────────────────────────────────── */}
+        {/* ── Ambient spotlights ──────────────────────────────────── */}
+        <div className="pointer-events-none fixed inset-0" style={{ zIndex: 0 }}>
+          {/* Warm gold behind podium */}
+          <div className="absolute inset-0" style={{
+            background: 'radial-gradient(circle at 26% 36%, rgba(212,175,55,0.22), transparent 52%)',
+          }} />
+          {/* Soft top-center gold sheen */}
+          <div className="absolute inset-0" style={{
+            background: 'radial-gradient(ellipse at 50% 0%, rgba(212,175,55,0.14), transparent 40%)',
+          }} />
+        </div>
+
+        {/* ── Header bar ─────────────────────────────────────────── */}
         <div
-          className="shrink-0 px-8 flex items-center justify-between"
+          className="shrink-0 px-8 flex items-center justify-between relative"
           style={{
-            height: '64px',
+            height: '72px', zIndex: 10,
             borderBottom: '1px solid rgba(255,255,255,0.09)',
-            background: 'rgba(255,255,255,0.03)',
+            background: 'rgba(6,8,12,0.75)',
+            backdropFilter: 'blur(20px)',
           }}
         >
           {/* Left: name + format */}
-          <div className="flex items-center gap-3 min-w-0" style={{ flex: '1' }}>
-            <span className="text-[22px] font-bold truncate">{payload.tournamentName}</span>
+          <div className="flex flex-col justify-center min-w-0" style={{ flex: '1' }}>
+            <p className="text-2xl font-bold text-white truncate leading-tight">{payload.tournamentName}</p>
             <span
-              className="shrink-0 px-3 py-1 rounded-full text-xs font-semibold capitalize"
+              className="mt-0.5 self-start px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize"
               style={{
                 background: 'rgba(255,255,255,0.08)',
                 border: '1px solid rgba(255,255,255,0.14)',
-                color: 'rgba(255,255,255,0.55)',
+                color: 'rgba(255,255,255,0.50)',
               }}
             >
               {payload.format}
             </span>
           </div>
 
-          {/* Center: gold badge */}
-          <div className="flex flex-col items-center shrink-0 px-8">
-            <div
-              className="flex items-center gap-2 px-5 py-1.5 rounded-full"
-              style={{
-                background: 'rgba(255,214,10,0.12)',
-                border: '1px solid rgba(255,214,10,0.30)',
-                boxShadow: '0 0 32px rgba(255,214,10,0.12)',
-              }}
-            >
-              <span style={{ fontSize: '15px' }}>🏆</span>
-              <span className="text-sm font-black tracking-[0.18em]" style={{ color: '#FFD60A' }}>
-                TOURNAMENT COMPLETE
-              </span>
+          {/* Center: gold badge + laurels + subtitle */}
+          <div className="flex flex-col items-center shrink-0 px-6">
+            <div className="flex items-center gap-2">
+              <LaurelBranch />
+              <div
+                className="flex items-center gap-2.5 px-6 py-2 rounded-full"
+                style={{
+                  background: 'rgba(212,175,55,0.12)',
+                  border: '1px solid rgba(212,175,55,0.40)',
+                  boxShadow: '0 0 24px rgba(212,175,55,0.20)',
+                }}
+              >
+                {/* Mini trophy icon */}
+                <svg width="18" height="18" viewBox="0 0 100 96" fill="none">
+                  <defs>
+                    <linearGradient id="hdrg" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#FFF3A3" />
+                      <stop offset="100%" stopColor="#D4AF37" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M 18 10 L 82 10 L 72 68 Q 60 74 50 74 Q 40 74 28 68 Z" fill="url(#hdrg)" />
+                  <path d="M 19 30 Q 3 30 3 47 Q 3 60 19 56" stroke="url(#hdrg)" strokeWidth="7" strokeLinecap="round" fill="none" />
+                  <path d="M 81 30 Q 97 30 97 47 Q 97 60 81 56" stroke="url(#hdrg)" strokeWidth="7" strokeLinecap="round" fill="none" />
+                  <rect x="43" y="74" width="14" height="12" fill="url(#hdrg)" />
+                  <rect x="22" y="86" width="56" height="10" rx="3" fill="url(#hdrg)" />
+                </svg>
+                <span
+                  className="text-sm font-bold tracking-[0.18em]"
+                  style={{ color: '#F0D060' }}
+                >
+                  TOURNAMENT COMPLETE
+                </span>
+              </div>
+              <LaurelBranch flip />
             </div>
-            <span className="text-[10px] font-semibold tracking-widest mt-1" style={{ color: 'rgba(255,255,255,0.28)' }}>
-              {payload.totalRounds} ROUNDS · {payload.players.length} PLAYERS · FINAL SCOREBOARD
-            </span>
+            <p className="text-xs tracking-[0.20em] uppercase mt-1.5" style={{ color: 'rgba(255,255,255,0.35)' }}>
+              {payload.totalRounds} Rounds · {payload.players.length} Players · Final Scoreboard
+            </p>
           </div>
 
           {/* Right: close */}
@@ -400,7 +597,7 @@ export function TVDisplay({ code, onBack }: Props) {
                 width: '38px', height: '38px',
                 background: 'rgba(255,255,255,0.07)',
                 border: '1px solid rgba(255,255,255,0.12)',
-                color: 'rgba(255,255,255,0.5)',
+                color: 'rgba(255,255,255,0.50)',
               }}
             >
               <X size={16} />
@@ -408,100 +605,138 @@ export function TVDisplay({ code, onBack }: Props) {
           </div>
         </div>
 
-        {/* ── Body ────────────────────────────────────────────────── */}
+        {/* ── Body: 5/12 left | 7/12 right ───────────────────────── */}
         <div
-          className="flex-1 overflow-hidden"
-          style={{ display: 'grid', gridTemplateColumns: '5fr 7fr' }}
+          className="flex-1 overflow-hidden relative"
+          style={{ display: 'grid', gridTemplateColumns: '5fr 7fr', zIndex: 1 }}
         >
-          {/* ── Left: Podium + Awards ──────────────────────────────── */}
+          {/* ════════════════════════════════════════════════════════
+              LEFT: Podium + Awards
+          ════════════════════════════════════════════════════════ */}
           <div
             className="relative flex flex-col overflow-hidden"
             style={{ borderRight: '1px solid rgba(255,255,255,0.07)' }}
           >
-            {/* Confetti */}
+            {/* Gold confetti */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
               {CONFETTI.map((c, i) => (
-                <div
-                  key={i}
-                  className="absolute"
-                  style={{
-                    left: c.x, top: c.y,
-                    transform: `rotate(${c.rot}deg)`,
-                    opacity: 0.55,
-                  }}
-                >
-                  {c.shape === 'circle'
-                    ? <div style={{ width: c.w, height: c.h, borderRadius: '50%', background: c.color }} />
-                    : <div style={{ width: c.w, height: c.h, background: c.color, borderRadius: '2px' }} />
-                  }
+                <div key={i} className="absolute"
+                  style={{ left: c.x, top: c.y, transform: `rotate(${c.rot}deg)`, opacity: c.opacity }}>
+                  <div style={{ width: c.w, height: c.h, background: c.color, borderRadius: '1px' }} />
                 </div>
               ))}
             </div>
 
-            {/* Podium */}
-            <div className="flex-1 flex flex-col items-center justify-center px-6 py-6 relative z-10">
-              <div className="grid grid-cols-3 items-end gap-4 w-full max-w-[540px] mx-auto">
-                {podiumItems.map(({ entry, rank, medal, platformH }) => {
-                  if (!entry) return null;
-                  const rankColor = RANK_COLORS[rank];
-                  const playerName = payload.players.find(p => p.id === entry.playerId)?.name ?? entry.playerId;
-                  const diff = pointDiffs[entry.playerId] ?? 0;
+            {/* FINAL PODIUM label */}
+            <div className="shrink-0 px-7 pt-5 flex items-center gap-2 relative z-10">
+              <svg width="14" height="14" viewBox="0 0 100 96" fill="none">
+                <path d="M 18 10 L 82 10 L 72 68 Q 60 74 50 74 Q 40 74 28 68 Z" fill="#D4AF37" opacity="0.75" />
+                <path d="M 19 30 Q 3 30 3 47 Q 3 60 19 56" stroke="#D4AF37" strokeWidth="7" strokeLinecap="round" fill="none" opacity="0.75" />
+                <path d="M 81 30 Q 97 30 97 47 Q 97 60 81 56" stroke="#D4AF37" strokeWidth="7" strokeLinecap="round" fill="none" opacity="0.75" />
+                <rect x="43" y="74" width="14" height="12" fill="#D4AF37" opacity="0.75" />
+                <rect x="22" y="86" width="56" height="10" rx="3" fill="#D4AF37" opacity="0.75" />
+              </svg>
+              <span className="text-xs font-semibold tracking-[0.20em] uppercase" style={{ color: 'rgba(255,255,255,0.40)' }}>
+                Final Podium
+              </span>
+            </div>
+
+            {/* 3-tier connected podium */}
+            <div className="flex-1 flex flex-col justify-end pb-3 px-6 relative z-10" style={{ paddingTop: '130px' }}>
+              <div
+                className="grid grid-cols-3 items-end w-full max-w-[560px] mx-auto"
+                style={{ gap: 0, overflow: 'visible' }}
+              >
+                {pedestals.map(({ entry, rank, h, roundedClass, bg, border, shadow, nameSz, ptsSz, ptsColor, zClass }) => {
+                  if (!entry) return <div key={rank} />;
+                  const playerObj = payload.players.find(p => p.id === entry.playerId);
+                  const name = playerObj?.name ?? entry.playerId;
+                  const gamesPlayed = entry.wins + entry.draws + entry.losses;
+                  const avg = gamesPlayed > 0 ? (entry.totalPoints / gamesPlayed).toFixed(1) : '—';
+                  const tsz = trophySizes[rank];
                   const isFirst = rank === 1;
                   return (
-                    <div key={entry.playerId} className="flex flex-col items-center">
-                      {/* Above-platform info */}
-                      <div className="flex flex-col items-center mb-3 text-center px-1">
-                        <span style={{ fontSize: isFirst ? '40px' : '28px', lineHeight: 1 }}>{medal}</span>
-                        <p
-                          className="font-bold truncate w-full text-center mt-2"
-                          style={{ fontSize: isFirst ? '20px' : '15px', color: isFirst ? '#fff' : 'rgba(255,255,255,0.82)' }}
-                        >
-                          {playerName.split(' ')[0]}
-                        </p>
-                        <p
-                          className="font-black tabular-nums"
-                          style={{ fontSize: isFirst ? '38px' : '26px', color: rankColor, lineHeight: 1.1, marginTop: '2px' }}
-                        >
-                          {entry.totalPoints}
-                        </p>
-                        <p style={{ fontSize: '10px', color: 'rgba(255,255,255,0.30)', marginTop: '1px' }}>pts</p>
-                      </div>
-
-                      {/* Platform */}
+                    <div
+                      key={rank}
+                      className={`relative flex flex-col items-center ${zClass}`}
+                      style={{ overflow: 'visible' }}
+                    >
+                      {/* Trophy — floats above pedestal */}
                       <div
-                        className="w-full rounded-t-2xl flex flex-col items-center justify-end pb-4 gap-1"
+                        className="absolute left-1/2 -translate-x-1/2"
                         style={{
-                          height: platformH,
-                          background: `linear-gradient(180deg, ${rankColor}28 0%, ${rankColor}0C 100%)`,
-                          border: `1px solid ${rankColor}40`,
-                          borderBottom: 'none',
-                          boxShadow: `inset 0 1px 0 0 ${rankColor}50, 0 -6px 32px -4px ${rankColor}25`,
+                          width: tsz, height: tsz,
+                          top: -(tsz + 8),
+                          filter: trophyGlows[rank],
+                          zIndex: 20,
                         }}
                       >
+                        <TrophySvg rank={rank} className="w-full h-full" />
+                      </div>
+
+                      {/* Pedestal — player info INSIDE */}
+                      <div
+                        className={`w-full ${roundedClass} flex flex-col items-center px-3 pt-3 pb-4 overflow-hidden`}
+                        style={{
+                          height: `${h}px`,
+                          background: bg,
+                          border,
+                          boxShadow: shadow,
+                          backdropFilter: 'blur(20px)',
+                        }}
+                      >
+                        {/* Top bevel strip */}
+                        <div
+                          className="w-full shrink-0 rounded-t-xl mb-3"
+                          style={{
+                            height: isFirst ? '14px' : '10px',
+                            background: `linear-gradient(180deg, rgba(255,255,255,${isFirst ? '0.22' : '0.14'}) 0%, rgba(255,255,255,0) 100%)`,
+                          }}
+                        />
+                        {/* Name */}
+                        <p className={`${nameSz} font-bold text-white text-center truncate w-full px-2 leading-tight`}>
+                          {name.split(' ')[0]}
+                        </p>
+                        {/* Points */}
+                        <div className="flex items-baseline gap-1 mt-1">
+                          <span className={`${ptsSz} font-extrabold tabular-nums`} style={{ color: ptsColor, lineHeight: 1.1 }}>
+                            {entry.totalPoints}
+                          </span>
+                          <span className="text-xs font-bold" style={{ color: `${ptsColor}80` }}>PTS</span>
+                        </div>
+                        {/* Record */}
+                        <p className="text-xs mt-1 text-center" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                          {entry.wins}W · {entry.draws}D · {entry.losses}L
+                          {gamesPlayed > 0 ? ` · ${avg} avg` : ''}
+                        </p>
+                        {/* CHAMPION label (rank 1 only) */}
                         {isFirst && (
-                          <span
-                            className="font-black tracking-widest uppercase"
-                            style={{ fontSize: '11px', color: `${rankColor}CC`, letterSpacing: '0.15em' }}
+                          <div
+                            className="mt-auto w-full pt-2.5 text-center"
+                            style={{ borderTop: '1px solid rgba(212,175,55,0.22)' }}
                           >
-                            CHAMPION
-                          </span>
-                        )}
-                        <span
-                          className="font-black tabular-nums"
-                          style={{ fontSize: '15px', color: `${rankColor}80`, letterSpacing: '0.05em' }}
-                        >
-                          #{rank}
-                        </span>
-                        {diff !== 0 && (
-                          <span style={{ fontSize: '10px', color: diff > 0 ? '#30D158' : '#FF375F' }}>
-                            {diff > 0 ? '+' : ''}{diff}
-                          </span>
+                            <span
+                              className="text-xs font-black tracking-[0.25em] uppercase"
+                              style={{ color: 'rgba(240,208,80,0.90)' }}
+                            >
+                              Champion
+                            </span>
+                          </div>
                         )}
                       </div>
                     </div>
                   );
                 })}
               </div>
+
+              {/* Floor reflection */}
+              <div
+                className="w-full max-w-[560px] mx-auto shrink-0"
+                style={{
+                  height: '18px',
+                  background: 'linear-gradient(to bottom, rgba(212,175,55,0.07), transparent)',
+                }}
+              />
             </div>
 
             {/* Awards & Highlights */}
@@ -513,35 +748,29 @@ export function TVDisplay({ code, onBack }: Props) {
                 boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.10)',
               }}
             >
-              <p
-                className="text-[10px] font-black tracking-[0.20em] mb-3 uppercase"
-                style={{ color: 'rgba(255,255,255,0.35)' }}
-              >
-                Awards & Highlights
+              <p className="text-xs font-semibold tracking-[0.18em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                Awards &amp; Highlights
               </p>
               <div className="space-y-2.5">
-                {/* Top Scorer */}
                 {top1 && (
                   <div className="flex items-center gap-3">
-                    <span style={{ fontSize: '18px' }}>🏅</span>
+                    <span style={{ fontSize: '17px', lineHeight: 1 }}>🏅</span>
                     <div className="flex-1 min-w-0">
-                      <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.40)', letterSpacing: '0.08em' }}>TOP SCORER</p>
+                      <p className="text-[10px] tracking-[0.08em] uppercase" style={{ color: 'rgba(255,255,255,0.35)' }}>Top Scorer</p>
                       <p className="font-semibold truncate" style={{ fontSize: '14px', color: '#fff' }}>
                         {payload.players.find(p => p.id === top1.playerId)?.name ?? top1.playerId}
                       </p>
                     </div>
                     <span className="font-black tabular-nums" style={{ fontSize: '18px', color: '#FFD60A' }}>
-                      {top1.totalPoints}
+                      {top1.totalPoints} pts
                     </span>
                   </div>
                 )}
-
-                {/* Best Diff */}
                 {bestDiffEntry && bestDiffEntry.playerId !== top1?.playerId && (pointDiffs[bestDiffEntry.playerId] ?? 0) > 0 && (
                   <div className="flex items-center gap-3">
-                    <span style={{ fontSize: '18px' }}>📈</span>
+                    <span style={{ fontSize: '17px', lineHeight: 1 }}>📈</span>
                     <div className="flex-1 min-w-0">
-                      <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.40)', letterSpacing: '0.08em' }}>BEST POINT DIFF</p>
+                      <p className="text-[10px] tracking-[0.08em] uppercase" style={{ color: 'rgba(255,255,255,0.35)' }}>Best Point Diff</p>
                       <p className="font-semibold truncate" style={{ fontSize: '14px', color: '#fff' }}>
                         {payload.players.find(p => p.id === bestDiffEntry.playerId)?.name ?? bestDiffEntry.playerId}
                       </p>
@@ -551,18 +780,16 @@ export function TVDisplay({ code, onBack }: Props) {
                     </span>
                   </div>
                 )}
-
-                {/* Highest Match */}
                 {highestMatch && (
                   <div className="flex items-center gap-3">
-                    <span style={{ fontSize: '18px' }}>⚡</span>
+                    <span style={{ fontSize: '17px', lineHeight: 1 }}>⚡</span>
                     <div className="flex-1 min-w-0">
-                      <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.40)', letterSpacing: '0.08em' }}>
-                        HIGHEST MATCH — R{highestMatch.roundNum} CT{highestMatch.courtNumber}
+                      <p className="text-[10px] tracking-[0.08em] uppercase" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                        Highest Match — R{highestMatch.roundNum} Court {highestMatch.courtNumber}
                       </p>
                       <p className="font-semibold truncate" style={{ fontSize: '13px', color: 'rgba(255,255,255,0.75)' }}>
                         {highestMatch.teamA.map(id => pName(id)).join(' & ')}
-                        <span style={{ color: 'rgba(255,255,255,0.35)' }}> vs </span>
+                        <span style={{ color: 'rgba(255,255,255,0.32)' }}> vs </span>
                         {highestMatch.teamB.map(id => pName(id)).join(' & ')}
                       </p>
                     </div>
@@ -575,10 +802,12 @@ export function TVDisplay({ code, onBack }: Props) {
             </div>
           </div>
 
-          {/* ── Right: Standings table + Chart + QR ─────────────────── */}
+          {/* ════════════════════════════════════════════════════════
+              RIGHT: Standings + Chart + QR
+          ════════════════════════════════════════════════════════ */}
           <div className="flex flex-col overflow-hidden px-6 py-5 gap-4">
 
-            {/* Standings table */}
+            {/* Final Standings card */}
             <div
               className="shrink-0 rounded-2xl overflow-hidden"
               style={{
@@ -587,21 +816,27 @@ export function TVDisplay({ code, onBack }: Props) {
                 boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.09)',
               }}
             >
-              {/* Table header */}
+              {/* Card title */}
+              <div className="px-5 pt-4 pb-2">
+                <p className="text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                  Final Standings
+                </p>
+              </div>
+
+              {/* Column header */}
               <div
-                className="grid px-4 py-2.5"
+                className="mx-3 mb-2 rounded-lg px-3 py-2 grid"
                 style={{
-                  gridTemplateColumns: '32px 1fr 80px 52px 52px 72px',
-                  borderBottom: '1px solid rgba(255,255,255,0.08)',
-                  background: 'rgba(255,255,255,0.03)',
+                  gridTemplateColumns: '44px 1fr 80px 52px 52px 76px',
+                  background: 'rgba(255,255,255,0.04)',
                 }}
               >
-                {['RANK', 'PLAYER', 'RECORD', 'AVG', 'DIFF', 'TOTAL PTS'].map(h => (
-                  <p key={h} className="text-[10px] font-black tracking-widest uppercase"
+                {(['RANK', 'PLAYER', 'RECORD', 'AVG', 'DIFF', 'TOTAL PTS'] as const).map(h => (
+                  <p key={h}
+                    className="text-[11px] font-semibold tracking-wider uppercase"
                     style={{
-                      color: 'rgba(255,255,255,0.28)',
-                      textAlign: h === 'PLAYER' ? 'left' : 'right',
-                      paddingLeft: h === 'PLAYER' ? '14px' : undefined,
+                      color: 'rgba(255,255,255,0.32)',
+                      textAlign: h === 'RANK' || h === 'PLAYER' ? 'left' : 'right',
                     }}>
                     {h}
                   </p>
@@ -609,10 +844,10 @@ export function TVDisplay({ code, onBack }: Props) {
               </div>
 
               {/* Rows */}
-              <div className="divide-y divide-white/[0.05]">
+              <div className="divide-y divide-white/[0.04] pb-2">
                 {payload.standings.map((s, i) => {
                   const rank = i + 1;
-                  const rankColor = RANK_COLORS[rank] ?? 'rgba(255,255,255,0.45)';
+                  const rankColor = RANK_COLORS[rank] ?? 'rgba(255,255,255,0.40)';
                   const player = payload.players.find(p => p.id === s.playerId);
                   const name = player?.name ?? s.playerId;
                   const gamesPlayed = s.wins + s.draws + s.losses;
@@ -622,37 +857,53 @@ export function TVDisplay({ code, onBack }: Props) {
                   return (
                     <div
                       key={s.playerId}
-                      className="grid items-center px-4 py-2"
+                      className="grid items-center px-3 py-2 mx-0"
                       style={{
-                        gridTemplateColumns: '32px 1fr 80px 52px 52px 72px',
+                        gridTemplateColumns: '44px 1fr 80px 52px 52px 76px',
                         background: rank <= 3 ? `${rankColor}09` : 'transparent',
-                        borderLeft: rank <= 3 ? `2px solid ${rankColor}60` : '2px solid transparent',
+                        borderLeft: rank <= 3 ? `2px solid ${rankColor}55` : '2px solid transparent',
                       }}
                     >
-                      <span className="font-black tabular-nums text-right text-sm"
-                        style={{ color: rankColor }}>
-                        {rank}
-                      </span>
-                      <div className="flex items-center gap-2 min-w-0 pl-2">
+                      {/* Rank pill */}
+                      <div className="flex items-center">
+                        <span
+                          className="inline-flex items-center justify-center rounded-md text-xs font-black tabular-nums"
+                          style={{
+                            width: '28px', height: '20px',
+                            background: rank <= 3 ? `${rankColor}18` : 'rgba(255,255,255,0.06)',
+                            border: `1px solid ${rank <= 3 ? `${rankColor}40` : 'rgba(255,255,255,0.10)'}`,
+                            color: rank <= 3 ? rankColor : 'rgba(255,255,255,0.40)',
+                          }}
+                        >
+                          {rank}
+                        </span>
+                      </div>
+                      {/* Player */}
+                      <div className="flex items-center gap-2 min-w-0">
                         <div className="w-2 h-2 rounded-full shrink-0" style={{ background: playerColor }} />
-                        <span className="font-semibold truncate" style={{ fontSize: '14px', color: rank <= 3 ? '#fff' : 'rgba(255,255,255,0.75)' }}>
+                        <span className="font-semibold truncate" style={{
+                          fontSize: '14px',
+                          color: rank <= 3 ? '#fff' : 'rgba(255,255,255,0.72)',
+                        }}>
                           {name}
                         </span>
                       </div>
-                      <p className="text-right text-xs tabular-nums" style={{ color: 'rgba(255,255,255,0.40)' }}>
+                      <p className="text-right text-xs tabular-nums" style={{ color: 'rgba(255,255,255,0.38)' }}>
                         {s.wins}W·{s.draws}D·{s.losses}L
                       </p>
-                      <p className="text-right text-sm font-semibold tabular-nums" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                      <p className="text-right text-sm font-semibold tabular-nums" style={{ color: 'rgba(255,255,255,0.52)' }}>
                         {avg}
                       </p>
-                      <p
-                        className="text-right text-sm font-bold tabular-nums"
-                        style={{ color: diff > 0 ? '#30D158' : diff < 0 ? '#FF375F' : 'rgba(255,255,255,0.35)' }}
-                      >
+                      <p className="text-right text-sm font-bold tabular-nums" style={{
+                        color: diff > 0 ? '#30D158' : diff < 0 ? '#FF375F' : 'rgba(255,255,255,0.30)',
+                      }}>
                         {diff > 0 ? '+' : ''}{diff}
                       </p>
-                      <p className="text-right font-black tabular-nums" style={{ fontSize: '16px', color: rank <= 3 ? rankColor : 'rgba(255,255,255,0.65)' }}>
-                        {s.totalPoints}
+                      <p className="text-right font-bold tabular-nums" style={{
+                        fontSize: '15px',
+                        color: rank <= 3 ? rankColor : 'rgba(255,255,255,0.62)',
+                      }}>
+                        {s.totalPoints} <span className="text-[10px] font-semibold opacity-60">pts</span>
                       </p>
                     </div>
                   );
@@ -660,20 +911,17 @@ export function TVDisplay({ code, onBack }: Props) {
               </div>
             </div>
 
-            {/* Chart — glass card matching standings */}
+            {/* Cumulative Points chart card */}
             <div
-              className="flex-1 min-h-0 rounded-2xl overflow-hidden flex flex-col p-5"
+              className="flex-1 min-h-0 rounded-2xl overflow-hidden flex flex-col p-5 relative"
               style={{
                 background: 'rgba(255,255,255,0.03)',
                 border: '1px solid rgba(255,255,255,0.09)',
                 boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.09)',
               }}
             >
-              <p
-                className="text-[10px] font-black tracking-[0.20em] uppercase mb-3 shrink-0"
-                style={{ color: 'rgba(255,255,255,0.28)' }}
-              >
-                Cumulative Points
+              <p className="text-xs font-semibold tracking-[0.18em] uppercase mb-2 shrink-0" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                Cumulative Points Over Time
               </p>
               <div className="flex-1 min-h-0">
                 <TVPerformanceChart
@@ -682,27 +930,30 @@ export function TVDisplay({ code, onBack }: Props) {
                   standings={payload.standings}
                 />
               </div>
-            </div>
 
-            {/* QR badge */}
-            <div
-              className="shrink-0 flex items-center gap-3 self-end px-4 py-3 rounded-2xl"
-              style={{
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.10)',
-                boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.09)',
-              }}
-            >
-              <QRCodeSVG size={44} value={tvUrl} bgColor="transparent" fgColor="rgba(255,255,255,0.55)" />
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                  Scan to view results
-                </p>
-                <p className="text-[10px] mt-0.5" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                  americano.fadlisamaai.com/#tv/{code}
-                </p>
+              {/* Docked QR badge — bottom-right of chart card */}
+              <div
+                className="absolute bottom-4 right-4 flex items-center gap-3 px-3 py-2.5 rounded-xl"
+                style={{
+                  background: 'rgba(0,0,0,0.55)',
+                  border: '1px solid rgba(255,255,255,0.10)',
+                  backdropFilter: 'blur(12px)',
+                }}
+              >
+                <div className="rounded-lg overflow-hidden" style={{ background: '#fff', padding: '3px' }}>
+                  <QRCodeSVG size={38} value={tvUrl} bgColor="#ffffff" fgColor="#000000" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.40)' }}>
+                    Scan to view results
+                  </p>
+                  <p className="text-[10px] mt-0.5" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                    americano.fadlisamaai.com/#tv/{code}
+                  </p>
+                </div>
               </div>
             </div>
+
           </div>
         </div>
       </div>
