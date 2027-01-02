@@ -99,53 +99,105 @@ function Sparkline({ scores, color = '#0A84FF' }: { scores: number[]; color?: st
   );
 }
 
-// ── Metallic SVG Trophy ───────────────────────────────────────────
+// ── Sculpted metallic SVG Trophy ─────────────────────────────────
 function TrophySvg({ rank, className }: { rank: 1 | 2 | 3; className?: string }) {
-  const gid = `tg${rank}`;
-  const shid = `ts${rank}`;
-  const cfg = {
-    1: { a: '#FFF3A3', b: '#D4AF37', c: '#8B6914', hi: 'rgba(255,255,220,0.55)' },
-    2: { a: '#F4F4F4', b: '#B8B8B8', c: '#6A6A6A', hi: 'rgba(255,255,255,0.55)' },
-    3: { a: '#F2B07A', b: '#C07030', c: '#7A3A18', hi: 'rgba(255,210,170,0.50)' },
-  }[rank];
+  const u = `tr${rank}`;
+  // 5-stop left→right metallic gradient: bright specular → highlight → mid → shadow → deep shadow
+  const stops: Record<1|2|3, [string,string,string,string,string]> = {
+    1: ['#FFFCE0','#F8D86A','#D4AF37','#A87E1A','#6A4E08'],
+    2: ['#FFFFFF','#E4E4EC','#B8B8C8','#848494','#484858'],
+    3: ['#FFE0C0','#F0A870','#C07030','#8E4E18','#4E2208'],
+  };
+  const rimColor: Record<1|2|3,string> = {
+    1:'rgba(255,255,210,0.70)', 2:'rgba(255,255,255,0.70)', 3:'rgba(255,220,170,0.60)',
+  };
+  const [s0,s1,s2,s3,s4] = stops[rank];
   return (
-    <svg viewBox="0 0 100 96" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <svg viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
       <defs>
-        <linearGradient id={gid} x1="0.15" y1="0" x2="0.85" y2="1">
-          <stop offset="0%" stopColor={cfg.a} />
-          <stop offset="50%" stopColor={cfg.b} />
-          <stop offset="100%" stopColor={cfg.c} />
+        {/* Metallic gradient: horizontal left→right */}
+        <linearGradient id={`${u}m`} x1="0" y1="0.5" x2="1" y2="0.5">
+          <stop offset="0%"   stopColor={s0} />
+          <stop offset="20%"  stopColor={s1} />
+          <stop offset="48%"  stopColor={s2} />
+          <stop offset="75%"  stopColor={s3} />
+          <stop offset="100%" stopColor={s4} />
         </linearGradient>
-        <linearGradient id={shid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.18)" />
+        {/* Top-down sheen for base tiers */}
+        <linearGradient id={`${u}sh`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%"   stopColor="rgba(255,255,255,0.28)" />
+          <stop offset="60%"  stopColor="rgba(255,255,255,0.05)" />
           <stop offset="100%" stopColor="rgba(0,0,0,0.0)" />
         </linearGradient>
+        {/* Soft contact shadow under base */}
+        <radialGradient id={`${u}cs`} cx="50%" cy="30%" r="50%">
+          <stop offset="0%"   stopColor="rgba(0,0,0,0.60)" />
+          <stop offset="100%" stopColor="rgba(0,0,0,0.0)" />
+        </radialGradient>
       </defs>
-      {/* Cup body */}
-      <path d="M 18 10 L 82 10 L 72 68 Q 60 74 50 74 Q 40 74 28 68 Z" fill={`url(#${gid})`} />
-      {/* Cup inner sheen */}
-      <path d="M 18 10 L 82 10 L 78 10" stroke={cfg.hi} strokeWidth="2.5" strokeLinecap="round" />
-      {/* Left edge highlight */}
-      <path d="M 21 14 Q 20 22 22 42 L 25 64" stroke="rgba(255,255,255,0.20)" strokeWidth="3" strokeLinecap="round" fill="none" />
-      {/* Left handle */}
-      <path d="M 19 30 Q 3 30 3 47 Q 3 60 19 56" stroke={`url(#${gid})`} strokeWidth="7" strokeLinecap="round" fill="none" />
-      {/* Right handle */}
-      <path d="M 81 30 Q 97 30 97 47 Q 97 60 81 56" stroke={`url(#${gid})`} strokeWidth="7" strokeLinecap="round" fill="none" />
-      {/* Stem */}
-      <rect x="43" y="74" width="14" height="12" fill={`url(#${gid})`} />
-      <rect x="43" y="74" width="4" height="12" fill="rgba(255,255,255,0.16)" />
-      {/* Base */}
-      <rect x="22" y="86" width="56" height="10" rx="3" fill={`url(#${gid})`} />
-      <rect x="22" y="86" width="56" height="3.5" rx="2" fill={`url(#${shid})`} />
-      {/* Rank number shadow */}
-      <text x="51" y="48" textAnchor="middle" dominantBaseline="middle"
-        fontSize="30" fontWeight="900" fill="rgba(0,0,0,0.38)"
+
+      {/* Contact shadow */}
+      <ellipse cx="50" cy="108" rx="28" ry="4.5" fill={`url(#${u}cs)`} />
+
+      {/* Cup body — smooth bezier chalice: wide rim, tapered waist, flared base */}
+      <path
+        d="M 14 12
+           C 10 12 9 16 11 20
+           L 17 60
+           C 17 70 24 76 34 79
+           Q 50 83 66 79
+           C 76 76 83 70 83 60
+           L 89 20
+           C 91 16 90 12 86 12
+           Z"
+        fill={`url(#${u}m)`}
+      />
+
+      {/* Rim top specular arc */}
+      <path d="M 14 13 Q 50 9 86 13"
+        stroke={rimColor[rank]} strokeWidth="2.8" strokeLinecap="round" fill="none" />
+
+      {/* Left-edge body specular (white streak) */}
+      <path d="M 14 18 C 12 28 13 44 16 58"
+        stroke="rgba(255,255,255,0.32)" strokeWidth="4" strokeLinecap="round" fill="none" />
+
+      {/* Secondary curved body highlight */}
+      <path d="M 22 16 C 20 28 21 44 24 58"
+        stroke="rgba(255,255,255,0.10)" strokeWidth="6" strokeLinecap="round" fill="none" />
+
+      {/* Left S-curve handle */}
+      <path d="M 14 28 C 1 26 -1 40 1 50 C 3 60 14 62 15 56"
+        stroke={`url(#${u}m)`} strokeWidth="8.5" strokeLinecap="round" fill="none" />
+      {/* Left handle inner specular */}
+      <path d="M 14 28 C 3 27 1 38 3 47"
+        stroke="rgba(255,255,255,0.20)" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+
+      {/* Right S-curve handle */}
+      <path d="M 86 28 C 99 26 101 40 99 50 C 97 60 86 62 85 56"
+        stroke={`url(#${u}m)`} strokeWidth="8.5" strokeLinecap="round" fill="none" />
+
+      {/* Slender stem */}
+      <path d="M 42 81 L 39 96 L 61 96 L 58 81 Z" fill={`url(#${u}m)`} />
+      {/* Stem left-edge highlight */}
+      <path d="M 42 81 L 39 96 L 43 96 L 44 81 Z" fill="rgba(255,255,255,0.16)" />
+
+      {/* Base upper tier */}
+      <rect x="30" y="96" width="40" height="5" rx="1.5" fill={`url(#${u}m)`} />
+      <rect x="30" y="96" width="40" height="2.5" rx="1" fill={`url(#${u}sh)`} />
+
+      {/* Base lower tier (slightly wider) */}
+      <rect x="20" y="101" width="60" height="6" rx="2" fill={`url(#${u}m)`} />
+      <rect x="20" y="101" width="60" height="3" rx="1.5" fill={`url(#${u}sh)`} />
+
+      {/* Rank number — dark shadow */}
+      <text x="51" y="51" textAnchor="middle" dominantBaseline="middle"
+        fontSize="28" fontWeight="900" fill="rgba(0,0,0,0.44)"
         style={{ fontFamily: 'ui-sans-serif, system-ui, sans-serif' }}>
         {rank}
       </text>
-      {/* Rank number highlight */}
-      <text x="50" y="47" textAnchor="middle" dominantBaseline="middle"
-        fontSize="30" fontWeight="900" fill="rgba(255,255,255,0.14)"
+      {/* Rank number — subtle white reflection */}
+      <text x="50" y="50" textAnchor="middle" dominantBaseline="middle"
+        fontSize="28" fontWeight="900" fill="rgba(255,255,255,0.18)"
         style={{ fontFamily: 'ui-sans-serif, system-ui, sans-serif' }}>
         {rank}
       </text>
@@ -168,25 +220,31 @@ function LaurelBranch({ flip = false }: { flip?: boolean }) {
   );
 }
 
-// ── Gold confetti (metallic flakes only) ─────────────────────────
-const CONFETTI: Array<{ x: string; y: string; w: number; h: number; rot: number; color: string; opacity: number }> = [
-  { x: '4%',  y: '7%',  w: 8,  h: 3,  rot: -30, color: '#F5D061', opacity: 0.75 },
-  { x: '11%', y: '3%',  w: 5,  h: 12, rot: 16,  color: '#D4AF37', opacity: 0.55 },
-  { x: '19%', y: '13%', w: 8,  h: 3,  rot: 48,  color: '#FFF2B2', opacity: 0.62 },
-  { x: '2%',  y: '27%', w: 5,  h: 12, rot: -10, color: '#9A7B2C', opacity: 0.38 },
-  { x: '27%', y: '6%',  w: 8,  h: 3,  rot: -22, color: '#F5D061', opacity: 0.70 },
-  { x: '37%', y: '2%',  w: 5,  h: 12, rot: 34,  color: '#D4AF37', opacity: 0.50 },
-  { x: '44%', y: '11%', w: 8,  h: 3,  rot: 22,  color: '#FFF2B2', opacity: 0.58 },
-  { x: '8%',  y: '49%', w: 5,  h: 12, rot: -44, color: '#F5D061', opacity: 0.40 },
-  { x: '33%', y: '54%', w: 8,  h: 3,  rot: -12, color: '#D4AF37', opacity: 0.33 },
-  { x: '47%', y: '43%', w: 5,  h: 12, rot: 58,  color: '#9A7B2C', opacity: 0.30 },
-  { x: '2%',  y: '71%', w: 8,  h: 3,  rot: 36,  color: '#FFF2B2', opacity: 0.46 },
-  { x: '41%', y: '77%', w: 5,  h: 12, rot: -26, color: '#F5D061', opacity: 0.38 },
-  { x: '21%', y: '87%', w: 8,  h: 3,  rot: 14,  color: '#D4AF37', opacity: 0.32 },
-  { x: '14%', y: '34%', w: 8,  h: 3,  rot: -55, color: '#F5D061', opacity: 0.62 },
-  { x: '39%', y: '24%', w: 5,  h: 12, rot: 30,  color: '#9A7B2C', opacity: 0.42 },
-  { x: '6%',  y: '60%', w: 8,  h: 3,  rot: 18,  color: '#FFF2B2', opacity: 0.36 },
-  { x: '29%', y: '40%', w: 8,  h: 3,  rot: -40, color: '#D4AF37', opacity: 0.44 },
+// ── Gold confetti (metallic flakes — varied sizes for depth) ──────
+const CONFETTI: Array<{ x: string; y: string; w: number; h: number; rot: number; color: string; opacity: number; blur?: number }> = [
+  // foreground (sharp, higher opacity)
+  { x: '4%',  y: '7%',  w: 10, h: 4,  rot: -30, color: '#F5D061', opacity: 0.80 },
+  { x: '19%', y: '13%', w: 10, h: 4,  rot: 48,  color: '#FFF2B2', opacity: 0.70 },
+  { x: '27%', y: '6%',  w: 9,  h: 3,  rot: -22, color: '#F5D061', opacity: 0.78 },
+  { x: '44%', y: '11%', w: 9,  h: 3,  rot: 22,  color: '#FFF2B2', opacity: 0.65 },
+  { x: '14%', y: '34%', w: 10, h: 4,  rot: -55, color: '#F5D061', opacity: 0.68 },
+  { x: '2%',  y: '71%', w: 9,  h: 3,  rot: 36,  color: '#FFF2B2', opacity: 0.52 },
+  // mid-plane
+  { x: '11%', y: '3%',  w: 6,  h: 14, rot: 16,  color: '#D4AF37', opacity: 0.58 },
+  { x: '37%', y: '2%',  w: 6,  h: 14, rot: 34,  color: '#D4AF37', opacity: 0.54 },
+  { x: '29%', y: '40%', w: 9,  h: 3,  rot: -40, color: '#D4AF37', opacity: 0.50 },
+  { x: '33%', y: '54%', w: 9,  h: 3,  rot: -12, color: '#D4AF37', opacity: 0.40 },
+  { x: '41%', y: '77%', w: 6,  h: 14, rot: -26, color: '#F5D061', opacity: 0.42 },
+  { x: '21%', y: '87%', w: 9,  h: 3,  rot: 14,  color: '#D4AF37', opacity: 0.38 },
+  { x: '39%', y: '24%', w: 6,  h: 14, rot: 30,  color: '#9A7B2C', opacity: 0.46 },
+  { x: '6%',  y: '60%', w: 9,  h: 3,  rot: 18,  color: '#FFF2B2', opacity: 0.40 },
+  // background (blurred, lower opacity — depth-of-field)
+  { x: '2%',  y: '27%', w: 14, h: 5,  rot: -10, color: '#9A7B2C', opacity: 0.28, blur: 1.5 },
+  { x: '47%', y: '43%', w: 14, h: 5,  rot: 58,  color: '#9A7B2C', opacity: 0.26, blur: 2 },
+  { x: '8%',  y: '49%', w: 6,  h: 16, rot: -44, color: '#D4AF37', opacity: 0.30, blur: 1.5 },
+  { x: '24%', y: '20%', w: 12, h: 4,  rot: 12,  color: '#F5D061', opacity: 0.24, blur: 2 },
+  { x: '43%', y: '65%', w: 14, h: 5,  rot: -35, color: '#FFF2B2', opacity: 0.26, blur: 1.5 },
+  { x: '16%', y: '76%', w: 6,  h: 16, rot: 42,  color: '#9A7B2C', opacity: 0.22, blur: 2 },
 ];
 
 // ── TV Performance Chart — glow lines + glass pill labels ─────────
@@ -209,7 +267,7 @@ function TVPerformanceChart({
   }
 
   const W = 620, H = 200;
-  const PL = 36, PR = 116, PT = 10, PB = 34;
+  const PL = 36, PR = 116, PT = 4, PB = 34;
   const cW = W - PL - PR, cH = H - PT - PB;
 
   const series = (standings as StandingEntry[]).slice(0, 10).map(s => {
@@ -268,7 +326,8 @@ function TVPerformanceChart({
       {yTicks.map(t => (
         <g key={t}>
           <line x1={PL} y1={PT + cH * (1 - t)} x2={W - PR} y2={PT + cH * (1 - t)}
-            stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+            stroke="rgba(255,255,255,0.07)" strokeWidth="1"
+            strokeDasharray={t > 0 ? '5 5' : undefined} />
           <text x={PL - 6} y={PT + cH * (1 - t) + 4}
             textAnchor="end" fontSize="10" fill="rgba(255,255,255,0.22)">
             {Math.round(maxPts * t)}
@@ -470,36 +529,36 @@ export function TVDisplay({ code, onBack }: Props) {
       zClass: string;
     }> = [
       {
-        entry: top2, rank: 2, h: 185,
+        entry: top2, rank: 2, h: 215,
         roundedClass: 'rounded-tl-2xl',
-        bg: 'linear-gradient(180deg, rgba(195,195,210,0.16) 0%, rgba(100,100,120,0.28) 100%)',
-        border: '1px solid rgba(255,255,255,0.20)',
-        shadow: 'inset 0 1px 0 0 rgba(255,255,255,0.40), 0 20px 40px rgba(0,0,0,0.65)',
+        bg: 'linear-gradient(160deg, rgba(220,220,235,0.14) 0%, rgba(160,160,180,0.06) 50%, rgba(60,60,80,0.30) 100%)',
+        border: '1px solid rgba(255,255,255,0.22)',
+        shadow: 'inset 0 1px 0 0 rgba(255,255,255,0.45), inset 2px 0 12px rgba(255,255,255,0.04), 0 24px 48px rgba(0,0,0,0.70)',
         nameSz: 'text-lg', ptsSz: 'text-3xl', ptsColor: 'rgba(235,235,245,0.95)',
         zClass: 'z-0',
       },
       {
-        entry: top1, rank: 1, h: 240,
+        entry: top1, rank: 1, h: 275,
         roundedClass: 'rounded-t-2xl',
-        bg: 'linear-gradient(180deg, rgba(212,175,55,0.24) 0%, rgba(160,120,20,0.16) 60%, rgba(100,70,10,0.28) 100%)',
-        border: '1px solid rgba(212,175,55,0.38)',
-        shadow: 'inset 0 1px 0 0 rgba(255,235,160,0.50), 0 20px 48px rgba(0,0,0,0.70)',
+        bg: 'linear-gradient(160deg, rgba(240,200,80,0.22) 0%, rgba(180,140,30,0.12) 50%, rgba(80,50,8,0.32) 100%)',
+        border: '1px solid rgba(212,175,55,0.42)',
+        shadow: 'inset 0 1px 0 0 rgba(255,235,160,0.55), inset 2px 0 16px rgba(212,175,55,0.06), 0 28px 56px rgba(0,0,0,0.75)',
         nameSz: 'text-2xl', ptsSz: 'text-5xl', ptsColor: '#F5D061',
         zClass: 'z-10',
       },
       {
-        entry: top3, rank: 3, h: 155,
+        entry: top3, rank: 3, h: 180,
         roundedClass: 'rounded-tr-2xl',
-        bg: 'linear-gradient(180deg, rgba(200,112,58,0.16) 0%, rgba(140,60,20,0.28) 100%)',
-        border: '1px solid rgba(200,112,58,0.28)',
-        shadow: 'inset 0 1px 0 0 rgba(255,190,130,0.35), 0 20px 40px rgba(0,0,0,0.65)',
+        bg: 'linear-gradient(160deg, rgba(220,130,70,0.16) 0%, rgba(160,80,30,0.08) 50%, rgba(80,30,8,0.32) 100%)',
+        border: '1px solid rgba(200,112,58,0.32)',
+        shadow: 'inset 0 1px 0 0 rgba(255,190,130,0.38), inset -2px 0 12px rgba(200,112,58,0.04), 0 24px 48px rgba(0,0,0,0.70)',
         nameSz: 'text-lg', ptsSz: 'text-3xl', ptsColor: '#E8A06C',
         zClass: 'z-0',
       },
     ];
 
-    // trophy sizes
-    const trophySizes: Record<1 | 2 | 3, number> = { 1: 112, 2: 80, 3: 80 };
+    // trophy sizes: #1 ~w-32, #2/#3 ~w-24
+    const trophySizes: Record<1 | 2 | 3, number> = { 1: 128, 2: 96, 3: 96 };
     const trophyGlows: Record<1 | 2 | 3, string> = {
       1: 'drop-shadow(0 0 28px rgba(245,208,97,0.48))',
       2: 'drop-shadow(0 0 18px rgba(200,200,220,0.35))',
@@ -621,7 +680,12 @@ export function TVDisplay({ code, onBack }: Props) {
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
               {CONFETTI.map((c, i) => (
                 <div key={i} className="absolute"
-                  style={{ left: c.x, top: c.y, transform: `rotate(${c.rot}deg)`, opacity: c.opacity }}>
+                  style={{
+                    left: c.x, top: c.y,
+                    transform: `rotate(${c.rot}deg)`,
+                    opacity: c.opacity,
+                    filter: c.blur ? `blur(${c.blur}px)` : undefined,
+                  }}>
                   <div style={{ width: c.w, height: c.h, background: c.color, borderRadius: '1px' }} />
                 </div>
               ))}
@@ -642,7 +706,7 @@ export function TVDisplay({ code, onBack }: Props) {
             </div>
 
             {/* 3-tier connected podium */}
-            <div className="flex-1 flex flex-col justify-end pb-3 px-6 relative z-10" style={{ paddingTop: '130px' }}>
+            <div className="flex-1 flex flex-col justify-center px-6 relative z-10" style={{ paddingTop: '152px', paddingBottom: '12px' }}>
               <div
                 className="grid grid-cols-3 items-end w-full max-w-[560px] mx-auto"
                 style={{ gap: 0, overflow: 'visible' }}
@@ -676,51 +740,59 @@ export function TVDisplay({ code, onBack }: Props) {
 
                       {/* Pedestal — player info INSIDE */}
                       <div
-                        className={`w-full ${roundedClass} flex flex-col items-center px-3 pt-3 pb-4 overflow-hidden`}
+                        className={`w-full ${roundedClass} flex flex-col items-center px-3 pt-3 pb-4 overflow-hidden relative`}
                         style={{
                           height: `${h}px`,
                           background: bg,
                           border,
                           boxShadow: shadow,
-                          backdropFilter: 'blur(20px)',
+                          backdropFilter: 'blur(24px)',
                         }}
                       >
-                        {/* Top bevel strip */}
+                        {/* Angled inner glass sheen overlay */}
+                        <div className="absolute inset-0 pointer-events-none" style={{
+                          background: 'linear-gradient(135deg, rgba(255,255,255,0.10) 0%, transparent 45%, rgba(0,0,0,0.20) 100%)',
+                          borderRadius: 'inherit',
+                        }} />
+                        {/* Top bevel / specular rim */}
                         <div
-                          className="w-full shrink-0 rounded-t-xl mb-3"
+                          className="w-full shrink-0 rounded-t-xl mb-3 relative z-10"
                           style={{
                             height: isFirst ? '14px' : '10px',
-                            background: `linear-gradient(180deg, rgba(255,255,255,${isFirst ? '0.22' : '0.14'}) 0%, rgba(255,255,255,0) 100%)`,
+                            background: `linear-gradient(180deg, rgba(255,255,255,${isFirst ? '0.30' : '0.18'}) 0%, rgba(255,255,255,0) 100%)`,
                           }}
                         />
                         {/* Name */}
-                        <p className={`${nameSz} font-bold text-white text-center truncate w-full px-2 leading-tight`}>
+                        <p className={`${nameSz} font-bold text-white text-center truncate w-full px-2 leading-tight relative z-10`}>
                           {name.split(' ')[0]}
                         </p>
                         {/* Points */}
-                        <div className="flex items-baseline gap-1 mt-1">
+                        <div className="flex items-baseline gap-1 mt-1 relative z-10">
                           <span className={`${ptsSz} font-extrabold tabular-nums`} style={{ color: ptsColor, lineHeight: 1.1 }}>
                             {entry.totalPoints}
                           </span>
                           <span className="text-xs font-bold" style={{ color: `${ptsColor}80` }}>PTS</span>
                         </div>
                         {/* Record */}
-                        <p className="text-xs mt-1 text-center" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                        <p className="text-xs mt-1 text-center relative z-10" style={{ color: 'rgba(255,255,255,0.45)' }}>
                           {entry.wins}W · {entry.draws}D · {entry.losses}L
                           {gamesPlayed > 0 ? ` · ${avg} avg` : ''}
                         </p>
-                        {/* CHAMPION label (rank 1 only) */}
+                        {/* CHAMPION label — gold pill with hairlines */}
                         {isFirst && (
-                          <div
-                            className="mt-auto w-full pt-2.5 text-center"
-                            style={{ borderTop: '1px solid rgba(212,175,55,0.22)' }}
-                          >
+                          <div className="mt-auto w-full flex items-center gap-2 px-3 pb-1 relative z-10">
+                            <div style={{ flex: 1, height: '1px', background: 'rgba(212,175,55,0.35)' }} />
                             <span
-                              className="text-xs font-black tracking-[0.25em] uppercase"
-                              style={{ color: 'rgba(240,208,80,0.90)' }}
+                              className="text-[10px] font-black tracking-[0.28em] uppercase px-2.5 py-0.5 rounded-full"
+                              style={{
+                                color: 'rgba(245,215,80,0.95)',
+                                background: 'rgba(212,175,55,0.14)',
+                                border: '1px solid rgba(212,175,55,0.38)',
+                              }}
                             >
                               Champion
                             </span>
+                            <div style={{ flex: 1, height: '1px', background: 'rgba(212,175,55,0.35)' }} />
                           </div>
                         )}
                       </div>
@@ -751,49 +823,62 @@ export function TVDisplay({ code, onBack }: Props) {
               <p className="text-xs font-semibold tracking-[0.18em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.35)' }}>
                 Awards &amp; Highlights
               </p>
-              <div className="space-y-2.5">
+              <div className="divide-y divide-white/[0.06]">
                 {top1 && (
-                  <div className="flex items-center gap-3">
-                    <span style={{ fontSize: '17px', lineHeight: 1 }}>🏅</span>
+                  <div className="flex items-center gap-3 py-2.5">
+                    {/* Gold medal icon */}
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="shrink-0">
+                      <circle cx="12" cy="14" r="7" fill="rgba(212,175,55,0.20)" stroke="#D4AF37" strokeWidth="1.5" />
+                      <circle cx="12" cy="14" r="4.5" fill="rgba(212,175,55,0.30)" />
+                      <path d="M 9 4 L 9 9 L 12 7 L 15 9 L 15 4" stroke="#D4AF37" strokeWidth="1.5" strokeLinejoin="round" fill="none" />
+                      <text x="12" y="18" textAnchor="middle" fontSize="5.5" fontWeight="800" fill="#D4AF37" style={{fontFamily:'system-ui,sans-serif'}}>★</text>
+                    </svg>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[10px] tracking-[0.08em] uppercase" style={{ color: 'rgba(255,255,255,0.35)' }}>Top Scorer</p>
-                      <p className="font-semibold truncate" style={{ fontSize: '14px', color: '#fff' }}>
+                      <p className="text-[10px] tracking-[0.10em] uppercase font-semibold" style={{ color: 'rgba(255,255,255,0.32)' }}>Top Scorer</p>
+                      <p className="font-semibold truncate leading-tight" style={{ fontSize: '14px', color: '#fff' }}>
                         {payload.players.find(p => p.id === top1.playerId)?.name ?? top1.playerId}
                       </p>
                     </div>
-                    <span className="font-black tabular-nums" style={{ fontSize: '18px', color: '#FFD60A' }}>
+                    <span className="font-black tabular-nums shrink-0" style={{ fontSize: '17px', color: '#FFD60A' }}>
                       {top1.totalPoints} pts
                     </span>
                   </div>
                 )}
                 {bestDiffEntry && bestDiffEntry.playerId !== top1?.playerId && (pointDiffs[bestDiffEntry.playerId] ?? 0) > 0 && (
-                  <div className="flex items-center gap-3">
-                    <span style={{ fontSize: '17px', lineHeight: 1 }}>📈</span>
+                  <div className="flex items-center gap-3 py-2.5">
+                    {/* Trending-up arrow icon */}
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="shrink-0">
+                      <polyline points="3,17 9,11 13,15 21,7" stroke="#30D158" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      <polyline points="15,7 21,7 21,13" stroke="#30D158" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[10px] tracking-[0.08em] uppercase" style={{ color: 'rgba(255,255,255,0.35)' }}>Best Point Diff</p>
-                      <p className="font-semibold truncate" style={{ fontSize: '14px', color: '#fff' }}>
+                      <p className="text-[10px] tracking-[0.10em] uppercase font-semibold" style={{ color: 'rgba(255,255,255,0.32)' }}>Best Point Diff</p>
+                      <p className="font-semibold truncate leading-tight" style={{ fontSize: '14px', color: '#fff' }}>
                         {payload.players.find(p => p.id === bestDiffEntry.playerId)?.name ?? bestDiffEntry.playerId}
                       </p>
                     </div>
-                    <span className="font-black tabular-nums" style={{ fontSize: '18px', color: '#30D158' }}>
+                    <span className="font-black tabular-nums shrink-0" style={{ fontSize: '17px', color: '#30D158' }}>
                       +{pointDiffs[bestDiffEntry.playerId]}
                     </span>
                   </div>
                 )}
                 {highestMatch && (
-                  <div className="flex items-center gap-3">
-                    <span style={{ fontSize: '17px', lineHeight: 1 }}>⚡</span>
+                  <div className="flex items-center gap-3 py-2.5">
+                    {/* Lightning bolt icon */}
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="shrink-0">
+                      <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z" fill="rgba(255,159,10,0.25)" stroke="#FF9F0A" strokeWidth="1.5" strokeLinejoin="round" />
+                    </svg>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[10px] tracking-[0.08em] uppercase" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                        Highest Match — R{highestMatch.roundNum} Court {highestMatch.courtNumber}
+                      <p className="text-[10px] tracking-[0.10em] uppercase font-semibold" style={{ color: 'rgba(255,255,255,0.32)' }}>
+                        Highest Match · R{highestMatch.roundNum} Ct{highestMatch.courtNumber}
                       </p>
-                      <p className="font-semibold truncate" style={{ fontSize: '13px', color: 'rgba(255,255,255,0.75)' }}>
+                      <p className="font-semibold truncate leading-tight" style={{ fontSize: '13px', color: 'rgba(255,255,255,0.78)' }}>
                         {highestMatch.teamA.map(id => pName(id)).join(' & ')}
-                        <span style={{ color: 'rgba(255,255,255,0.32)' }}> vs </span>
+                        <span style={{ color: 'rgba(255,255,255,0.28)', fontWeight: 400 }}> vs </span>
                         {highestMatch.teamB.map(id => pName(id)).join(' & ')}
                       </p>
                     </div>
-                    <span className="font-black tabular-nums" style={{ fontSize: '18px', color: '#FF9F0A' }}>
+                    <span className="font-black tabular-nums shrink-0" style={{ fontSize: '17px', color: '#FF9F0A' }}>
                       {highestMatch.scoreA}–{highestMatch.scoreB}
                     </span>
                   </div>
